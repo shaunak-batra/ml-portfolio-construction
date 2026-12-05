@@ -1,0 +1,13 @@
+check,value,limit,passed
+"daily: duplicate (permno, date)",0.0,0,True
+"membership: duplicate (permno, date)",0.0,0,True
+membership: fewest members on a day,498.0,>= 495,True
+membership: most members on a day,508.0,<= 510,True
+member-days with no daily row,0.0,0,True
+equal-weighted members vs CRSP index: correlation,0.999996,> 0.999,True
+"equal-weighted annual return, ours",0.1142,info,True
+"equal-weighted annual return, CRSP",0.1145,info,True
+value-weighted members vs CRSP index: correlation,1.0,> 0.999,True
+"value-weighted annual return, ours",0.104,info,True
+"value-weighted annual return, CRSP",0.104,info,True
+trading days with no Fama-French row,0.0,0,True

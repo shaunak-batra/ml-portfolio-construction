@@ -1,0 +1,119 @@
+# ONE place for every setting. Change a number here, never inside the code.
+# After the freeze meeting (Mon Dec 7) nobody edits this file without telling the other person.
+
+project:
+  seed: 42
+
+universe:
+  name: sp500                  # sp500 (main) | top1000 (robustness check)
+  exclude_sic: [6000, 6999]    # drop financial firms (SIC 6000 to 6999)
+  min_price: 5                 # dollars, on the signal day
+  min_history_months: 12       # months of return history required
+  top1000_rank_by: market_cap  # only used when name = top1000
+
+data:
+  start_date: "1996-01-01"     # the pulled data starts here (needed for 60-month beta by Jan 2001)
+  end_date: "2025-12-31"
+  source_dir: data_final       # faithful parquet copies of the original WRDS files, read-only, never edited
+  raw_files:                   # exact file names inside data_final
+    sp500_membership: knq92xvoezw2nik8.parquet       # daily S&P 500 members (the unnamed WRDS file)
+    crsp_daily: crsp_daily_sp500_1996_2025.parquet
+    crsp_monthly: crsp_monthly_1996_2025.parquet     # all of CRSP, only used for checks
+    crsp_delists: crsp_delists.parquet
+    crsp_security_info: crsp_security_info.parquet
+    compustat_q: compustat_fundq_1994_2025.parquet
+    compustat_a: compustat_funda_1994_2025.parquet   # annual, backup only
+    ccm_link: ccm_link.parquet
+    ff_daily: ff_factors_daily.parquet
+    ff_monthly: ff_factors_monthly.parquet
+    ibes_statsum: ibes_statsum_fy1.parquet           # optional earnings features
+    ibes_link: ibes_crsp_link.parquet
+    index_vw: sp500_index_daily_vw.parquet
+    index_ew: sp500_index_daily_ew.parquet
+    index_composite: sp500_index_daily_composite.parquet  # price return only, total return is empty
+    permno_list: permno_list.parquet
+  clean_prefix: clean_          # step 01 writes build/interim/clean_<key>.parquet
+
+# Cleaning rules used by step 01. The reason for each rule is in docs/04_data_audit.md and in the step 01 file.
+cleaning:
+  nasdaq_exch_code: Q           # CRSP primaryexch code for Nasdaq
+  # Nasdaq volume was double counted (dealer trades on both sides). Gao and Ritter (2010) divisors:
+  # each row means "divide Nasdaq volume by this number up to and including this date". From 2004 on: no change.
+  nasdaq_volume_divisors:
+    - ["2001-01-31", 2.0]
+    - ["2001-12-31", 1.8]
+    - ["2003-12-31", 1.6]
+  # Delistings: the last daily return already holds the delisting return. Only when it is missing:
+  delist_perf_actions: [GDR]    # CRSP delactiontype "dropped by exchange" = performance related -> portfolio.delisting_return (-30%)
+  delist_missing_other: 0.0     # missing return for any other delisting (merger, liquidation, exchange move) -> 0%
+  # Compustat
+  currency: USD                 # keep only quarters reported in US dollars (market cap is in dollars)
+  report_lag_max_days: 180      # rdq more than 180 days after quarter end (or before it) is not trusted
+  report_lag_fallback_days: 90  # rdq missing or before quarter end: use quarter end + 90 days
+  late_rdq_rule: rdq            # rdq more than 180 days late: rdq = keep the later recorded date (never
+                                # uses a number before its release) | fallback = quarter end + 90 (original plan)
+  # CCM link
+  link_types: [LC, LU]          # reliable links only
+  link_prim_order: [P, C, J, N] # when two links overlap, prefer primary (P), then C, then the rest
+  open_link_end: "2099-12-31"   # LINKENDDT "E" means the link is still open
+  # I/B/E/S (optional earnings feature)
+  ibes_max_score: 2             # link quality 1 or 2 only
+
+checks:
+  members_per_day: [495, 510]   # S&P 500 membership count on every day
+  min_index_corr: 0.999         # our equal- and value-weighted returns vs the CRSP index files
+
+dates:
+  first_signal: "2001-01-01"
+  train:      ["2001-01-01", "2011-09-30"]
+  validation: ["2012-01-01", "2015-09-30"]
+  test:       ["2016-01-01", "2025-09-30"]   # 117 monthly signals, run ONCE
+  gap_months: 3                # keeps 3-month target windows from crossing blocks
+  refit_month: 1               # refit every January with settings frozen
+
+target:
+  horizon_months: 3
+  demean: cross_sectional      # stock return minus average member, same window
+  winsorize_pct: [1, 99]       # training rows only
+
+features:
+  # 11 price features (Shaunak, step 03)
+  price: [mom_12_1, reversal_1m, resid_mom, industry_mom, ma_ratio_50_200,
+          beta_60m, idio_vol, vol_12m, turnover, abnormal_turnover, size]
+  # 8 fundamental features (teammate, step 04)
+  fundamental: [book_to_market, earnings_yield, sales_to_price, gross_profitability,
+                roe, accruals, asset_growth, net_share_issuance]
+  # only if time allows (first thing we cut)
+  optional_earnings: [announcement_return, earnings_surprise, analyst_revisions]
+  use_optional: false
+  industry_dummies: ff12       # 12 dummies, added AFTER PCA
+  scaling: rank_uniform        # rank per date, rescale to -0.5..+0.5, missing = 0
+
+models:
+  ridge:
+    alphas: [0.1, 1, 10, 100, 1000]
+  boosting:                    # at most 8 combinations
+    max_depth: [2, 3]
+    max_iter: [100, 300]
+    learning_rate: [0.03, 0.05]
+    min_samples_leaf: 200
+    early_stopping: false
+  pca:
+    variance_levels: [0.80, 0.90, 0.95]   # chosen on validation
+  selection_rule: mean_monthly_rank_correlation   # tie goes to the simpler setting
+
+portfolio:
+  top_fraction: 0.20           # about 80 to 100 stocks
+  weighting: equal
+  long_only: true
+  n_sleeves: 3                 # three overlapping 3-month sleeves
+  cost_bps: 10                 # on traded dollars
+  cost_sensitivity_bps: [0, 5, 25, 50]
+  delisting_return: -0.30      # used when CRSP delisting return is missing (Shumway 1997)
+
+evaluation:
+  benchmarks: [equal_weight_universe, sp500_index, momentum_12_1_top20]
+  baseline_model: ridge
+  bootstrap:
+    block_months: 6
+    n_draws: 5000

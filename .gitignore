@@ -1,0 +1,17 @@
+# Data and big outputs stay on each person's computer (WRDS licence rules)
+DATA_backup/
+build/interim/*
+build/processed/*
+outputs/predictions/*
+!**/.gitkeep
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+.env
+
+extracted/
+data_final/
+preview/
+.venv/
+# run logs written by src/utils/logger.py
+log/
