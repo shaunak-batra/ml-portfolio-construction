@@ -159,3 +159,15 @@ Step 04 results: 121,534 rows, 99.7% of universe rows linked. Missing: accruals 
 | Last 3 months (Oct to Dec 2025) | Kept with split "gap" and no target. | Their 3-month window runs past the data. |
 
 Step 05 results: panel 121,534 rows x 37 columns (`build/processed/panel.parquet`). Signals: train 129, validation 45, test 117. Mean 3-month return: train 2.1%, validation 3.4%, test 3.2%. Average y_raw per date vs CRSP equal-weighted index over the same windows: correlation 0.993. Hand recomputation of the target from daily rows: difference 2e-15. All 9 checks pass (`outputs/tables/step05_checks.csv`).
+
+## Dec 10: step 06 (leakage tests) done, tests 1 to 4 pass
+| Topic | Decision | Reason |
+|---|---|---|
+| Refit rule (code) | `src/lib/splits.refit_plan`: every validation and test date is scored by the model fitted on the January signal date of its year. `splits.train_mask`: a refit learns from every row whose `window_end` is before the fit date (any split label: expanding window). Step 07 must use these two functions. | One definition, tested in step 06 and used in step 07. |
+| Validation refits | Refits in 2013 to 2015 learn from earlier validation rows whose labels have ended. Settings are still chosen only on out-of-sample predictions. | Standard walk-forward; matches "refit every January with only earlier data". |
+| Test 1 dates | Price features: 2 dates per block (quarter and three-quarter points, different from step 03's). Accounting features: every 5th signal date (60 dates). Compared with the saved feature files. | Tests the actual files the panel is built from. |
+| Test 2 | No target column among the features; largest average same-date rank correlation of any feature with the target on training rows must stay under 0.2. | A leaked target would correlate near 1; real signals are around 0.05. |
+| Test 4 (PCA) | Fit ridge + PCA (90%) on the 2025 refit's training rows, then replace every non-training row with random numbers and refit: PCA axes and coefficients must be identical. | Proves the fitting path reads training rows only. |
+| Test 5 | Recorded as PENDING; run in step 08 with the portfolio engine. | Needs the engine. |
+
+Step 06 results (`outputs/tables/leakage_tests.csv`): test 1 differences exactly 0 on 6 price dates (2,425 stock-dates) and 60 accounting dates (24,326 stock-dates); test 2 largest feature-target rank correlation 0.048 (earnings_yield); test 3: 162 of 162 validation and test dates scored once, 14 refits, 0 late labels, 0 overlaps (`refit_plan.csv`); test 4: rescaling identical, PCA and ridge identical. Feature-target correlations on training rows (`leakage_test2_feature_target_corr.csv`) have the signs the literature expects: value positive, size, volatility, asset growth, issuance and reversal negative. Run time 15 seconds.
