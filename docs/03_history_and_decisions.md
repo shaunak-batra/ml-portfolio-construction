@@ -211,3 +211,32 @@ Checked every file in `src/`, `run_all.py`, `config.yaml` and the notebooks agai
 | Project description | All graded points are covered or planned; the restated-Compustat limitation stays a report item. | None. |
 
 After the changes, `run_all.py --from 1 --to 6` and step 08 reproduce all 39 output files byte for byte; every check and leakage test still passes.
+
+## Dec 10: step 07, models tuned on the validation years (test years not run)
+
+Written into config.yaml before the first run: the tie rule (`models.tie_tolerance: 0.001`; simpler = fewer PCA components, then larger ridge alpha, then smaller boosting depth, fewer rounds, lower learning rate), the shuffled-target check (`models.shuffle_seeds: 10`, `checks.shuffled_target_max_rank_corr: 0.02`) and `evaluation.newey_west_lags: 3`.
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Refits | `Splits.refit_plan` / `Splits.train_mask`: 4 validation refits (Jan 2012 to Jan 2015, 51,986 to 66,697 training rows), 10 test refits (71,637 to 115,457). PCA sits inside the model pipeline, so it is refitted on the same training rows. | One definition, tested in step 06. |
+| Grids | ridge 5 alphas; boosting 8 combinations; each PCA model crosses its grid with 80 / 90 / 95%: 52 settings in all (5 + 15 + 8 + 24). | Plan section 9. |
+| Test gate | The test years are scored only when `outputs/tables/frozen_settings.yaml` exists (written by `--freeze`), always with the frozen settings; the tuning re-runs on validation and must pick the same settings. | Test run once; a clean rebuild reproduces it. |
+| Dummy count | 10 dummy columns, not 11: Money is empty and Other (12) is the base group, which the model intercept absorbs. Docs corrected. | Found while building step 07. |
+
+Validation results (`outputs/tables/validation_results.csv`), mean monthly rank correlation with y_demeaned over 45 months:
+
+| Model | Picked setting | Mean rank corr | NW t | Best in grid |
+|---|---|---|---|---|
+| ridge | alpha=1000 | -0.029 | -1.32 | -0.029 |
+| ridge_pca | pca=0.9 (13 components), alpha=1000 | -0.024 | -1.00 | -0.024 |
+| boosting | depth 2, 100 rounds, lr 0.03 (tie with depth 3 at 0.0046) | 0.004 | 0.25 | 0.005 |
+| boosting_pca | pca=0.8 (10 components), depth 3, 100 rounds, lr 0.03 | -0.009 | -0.44 | -0.009 |
+
+Validation portfolios (step 08, net of 10 bps, annual): boosting 11.8%, boosting_pca 10.5%, ridge_pca 8.6%, ridge 7.8%, universe_ew 13.6%, momentum_12_1 17.3%.
+
+What the numbers mean (checked, not a bug):
+- Ridge ranks its own training rows well (in-sample rank correlation 0.080) and its coefficient signs match each feature's 2001-2011 rank correlation. In 2012-2015 several of those signs flipped: 12-1 momentum -0.009 to +0.074, book-to-market +0.035 to -0.034, size -0.037 to +0.008, earnings yield +0.048 to -0.009. The linear model learned value, small size and reversal, which failed in the validation years.
+- Ridge alphas from 0.1 to 1000 give almost the same scores: with 52,000 to 67,000 rows of features with variance 1/12, X'X has diagonal near 4,300 to 5,600, so alpha = 1000 is light shrinkage. The grid is frozen design and was not widened after seeing validation; the report states this.
+- PCA: 10 components for 80%, 13 for 90%, 16 for 95% of the variance of the 19 features, the same at every validation refit (`pca_variance_study.csv`). PCA helped ridge a little and hurt boosting on validation.
+- Shuffled target: ridge fitted on a target shuffled within each date scores between -0.039 and +0.049 per seed (mean 0.012): a random mix of these features lines up with returns by chance at about the size of every model's validation result, so none of the validation differences is large against noise.
+- All 11 step 07 checks pass; step 08 re-run with the validation scores, all 5 checks pass.

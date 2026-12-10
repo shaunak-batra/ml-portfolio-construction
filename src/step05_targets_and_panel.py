@@ -8,7 +8,7 @@ Outputs:  build/processed/panel.parquet          one row per universe stock per 
               y_raw        compound return from the trade-day close to window_end (3 months)
               y_demeaned   y_raw minus the equal-weighted average of the universe on that date
               y_fit        y_demeaned clipped at the 1st/99th percentile of that date: the fitting target only
-              19 rank-scaled features (-0.5..+0.5, missing = 0) and 11 industry dummies (ind_<name>)
+              19 rank-scaled features (-0.5..+0.5, missing = 0) and 10 industry dummies (ind_<name>; Other is the base group)
           outputs/tables/step05_target_summary.csv   target statistics by split
           outputs/tables/step05_checks.csv            every check, its value, its limit, pass or fail
 Done when: every check passes.

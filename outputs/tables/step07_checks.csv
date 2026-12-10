@@ -1,0 +1,12 @@
+check,value,limit,passed
+Boosting combinations tried,8,<= 8,True
+Refits whose training labels end on or after the fit date,0,0,True
+"ridge: signal dates scored per block, every universe stock once, no training date","{'validation': 45}, duplicates 0, training-date rows 0","{'validation': 45}, 0, 0",True
+ridge: dates where all scores are equal,0,0,True
+"ridge_pca: signal dates scored per block, every universe stock once, no training date","{'validation': 45}, duplicates 0, training-date rows 0","{'validation': 45}, 0, 0",True
+ridge_pca: dates where all scores are equal,0,0,True
+"boosting: signal dates scored per block, every universe stock once, no training date","{'validation': 45}, duplicates 0, training-date rows 0","{'validation': 45}, 0, 0",True
+boosting: dates where all scores are equal,0,0,True
+"boosting_pca: signal dates scored per block, every universe stock once, no training date","{'validation': 45}, duplicates 0, training-date rows 0","{'validation': 45}, 0, 0",True
+boosting_pca: dates where all scores are equal,0,0,True
+Shuffled target: mean validation rank corr over 10 seeds,0.0115,|x| < 0.02,True

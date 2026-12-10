@@ -1,0 +1,13 @@
+fit_date,block,variance_level,components,variance_explained
+2012-01-30,validation,0.8,10,0.8139
+2012-01-30,validation,0.9,13,0.9008
+2012-01-30,validation,0.95,16,0.9621
+2013-01-30,validation,0.8,10,0.8147
+2013-01-30,validation,0.9,13,0.9011
+2013-01-30,validation,0.95,16,0.9624
+2014-01-30,validation,0.8,10,0.8142
+2014-01-30,validation,0.9,13,0.9011
+2014-01-30,validation,0.95,16,0.9622
+2015-01-29,validation,0.8,10,0.8128
+2015-01-29,validation,0.9,13,0.9006
+2015-01-29,validation,0.95,16,0.962

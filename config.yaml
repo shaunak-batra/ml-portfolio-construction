@@ -27,7 +27,7 @@ universe:
     - [8,  Utils, [[4900, 4949]]]
     - [9,  Shops, [[5000, 5999], [7200, 7299], [7600, 7699]]]
     - [10, Hlth,  [[2830, 2839], [3693, 3693], [3840, 3859], [8000, 8099]]]
-    - [11, Money, [[6000, 6999]]]   # always empty after dropping financials: step 05 uses the other 11 dummies
+    - [11, Money, [[6000, 6999]]]   # always empty after dropping financials: no dummy
 
 data:
   start_date: "1996-01-01"     # the pulled data starts here (needed for 60-month beta by Jan 2001)
@@ -83,6 +83,7 @@ checks:
   universe_per_month: [370, 450]  # eligible stocks on every signal date (step 02)
   random_vs_universe_max_diff: 0.005   # test 5: |random mean - universe| in annual return (gross)
   universe_vs_crsp_ew_min_corr: 0.95   # our equal-weighted universe portfolio vs the CRSP EW index, monthly
+  shuffled_target_max_rank_corr: 0.02  # step 07: |mean validation rank correlation| of models fitted on a shuffled target
 
 dates:
   first_signal: "2001-01-01"
@@ -111,7 +112,7 @@ features:
   # only if time allows (first thing we cut)
   optional_earnings: [announcement_return, earnings_surprise, analyst_revisions]
   use_optional: false
-  industry_dummies: ff12       # 11 dummies in practice (Money is empty), added AFTER PCA
+  industry_dummies: ff12       # 10 dummies: Money is empty, Other (12) is the base group; added AFTER PCA
   beta_min_months: 36          # beta_60m needs at least 36 monthly returns
   # Price-feature windows in trading days. A "month" is a block of 21 trading days ending on the
   # signal day, so monthly returns always end on the signal day and never wait for the calendar month.
@@ -141,6 +142,12 @@ models:
   pca:
     variance_levels: [0.80, 0.90, 0.95]   # chosen on validation
   selection_rule: mean_monthly_rank_correlation   # tie goes to the simpler setting
+  # Written before the first validation run (Dec 10). A setting ties with the best if its mean monthly rank
+  # correlation is within tie_tolerance of the best. Simpler means, in this order: fewer PCA components
+  # (lower variance level), then for ridge a larger alpha, for boosting a smaller depth, fewer rounds,
+  # lower learning rate.
+  tie_tolerance: 0.001
+  shuffle_seeds: 10            # shuffled-target check: ridge fitted on a target shuffled within each date
 
 portfolio:
   top_fraction: 0.20           # about 80 to 100 stocks
@@ -158,6 +165,7 @@ evaluation:
   baseline_model: ridge
   sharpe: excess_rf            # Sharpe on return minus the Fama-French risk-free rate
   breakeven_vs: equal_weight_universe   # break-even cost = cost at which net return equals this benchmark
+  newey_west_lags: 3           # monthly rank correlations of 3-month targets overlap for 2 months
   bootstrap:
     block_months: 6
     n_draws: 5000

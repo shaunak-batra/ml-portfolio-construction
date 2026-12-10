@@ -1,0 +1,17 @@
+model,block,fit_date,train_rows,last_label_end,scored_dates,scored_rows,components,variance_kept
+ridge,validation,2012-01-30,51986,2011-12-30,12,4873,19,1.0
+ridge,validation,2013-01-30,56865,2012-12-31,12,4897,19,1.0
+ridge,validation,2014-01-30,61746,2013-12-31,12,4962,19,1.0
+ridge,validation,2015-01-29,66697,2014-12-31,9,3698,19,1.0
+ridge_pca,validation,2012-01-30,51986,2011-12-30,12,4873,13,0.9008
+ridge_pca,validation,2013-01-30,56865,2012-12-31,12,4897,13,0.9011
+ridge_pca,validation,2014-01-30,61746,2013-12-31,12,4962,13,0.9011
+ridge_pca,validation,2015-01-29,66697,2014-12-31,9,3698,13,0.9006
+boosting,validation,2012-01-30,51986,2011-12-30,12,4873,19,1.0
+boosting,validation,2013-01-30,56865,2012-12-31,12,4897,19,1.0
+boosting,validation,2014-01-30,61746,2013-12-31,12,4962,19,1.0
+boosting,validation,2015-01-29,66697,2014-12-31,9,3698,19,1.0
+boosting_pca,validation,2012-01-30,51986,2011-12-30,12,4873,10,0.8139
+boosting_pca,validation,2013-01-30,56865,2012-12-31,12,4897,10,0.8147
+boosting_pca,validation,2014-01-30,61746,2013-12-31,12,4962,10,0.8142
+boosting_pca,validation,2015-01-29,66697,2014-12-31,9,3698,10,0.8128

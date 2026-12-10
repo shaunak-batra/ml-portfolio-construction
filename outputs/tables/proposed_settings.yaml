@@ -1,0 +1,41 @@
+rule: best validation mean monthly rank correlation; within 0.001 of the best the
+  simplest setting wins
+models:
+  ridge:
+    kind: ridge
+    pca_variance: null
+    params:
+      alpha: 1000
+    setting: alpha=1000
+    validation_mean_rank_corr: -0.029361
+    best_mean_rank_corr: -0.029361
+  ridge_pca:
+    kind: ridge
+    pca_variance: 0.9
+    params:
+      alpha: 1000
+    setting: pca=0.9, alpha=1000
+    validation_mean_rank_corr: -0.023533
+    best_mean_rank_corr: -0.023533
+  boosting:
+    kind: boosting
+    pca_variance: null
+    params:
+      max_depth: 2
+      max_iter: 100
+      learning_rate: 0.03
+      min_samples_leaf: 200
+    setting: max_depth=2, max_iter=100, learning_rate=0.03
+    validation_mean_rank_corr: 0.00399
+    best_mean_rank_corr: 0.00462
+  boosting_pca:
+    kind: boosting
+    pca_variance: 0.8
+    params:
+      max_depth: 3
+      max_iter: 100
+      learning_rate: 0.03
+      min_samples_leaf: 200
+    setting: pca=0.8, max_depth=3, max_iter=100, learning_rate=0.03
+    validation_mean_rank_corr: -0.009115
+    best_mean_rank_corr: -0.009115

@@ -1,0 +1,53 @@
+model,setting,simplicity,months,mean_rank_corr,std_rank_corr,nw_t,share_positive,oos_r2
+ridge,alpha=0.1,4,45,-0.033024,0.109209,-1.491309,0.422222,-0.022105
+ridge,alpha=1,3,45,-0.033012,0.10923,-1.490309,0.422222,-0.022095
+ridge,alpha=10,2,45,-0.032954,0.109172,-1.487823,0.422222,-0.021994
+ridge,alpha=100,1,45,-0.032685,0.109137,-1.473553,0.422222,-0.021055
+ridge,alpha=1000,0,45,-0.029361,0.107572,-1.322439,0.422222,-0.015321
+ridge_pca,"pca=0.8, alpha=0.1",4,45,-0.026183,0.107631,-1.135128,0.377778,-0.015865
+ridge_pca,"pca=0.8, alpha=1",3,45,-0.026172,0.107633,-1.134631,0.377778,-0.015861
+ridge_pca,"pca=0.8, alpha=10",2,45,-0.026208,0.107687,-1.135715,0.377778,-0.015818
+ridge_pca,"pca=0.8, alpha=100",1,45,-0.026288,0.107843,-1.137122,0.377778,-0.015406
+ridge_pca,"pca=0.8, alpha=1000",0,45,-0.025088,0.107829,-1.084038,0.377778,-0.012279
+ridge_pca,"pca=0.9, alpha=0.1",9,45,-0.024017,0.109924,-1.015294,0.377778,-0.01826
+ridge_pca,"pca=0.9, alpha=1",8,45,-0.024012,0.109936,-1.015021,0.377778,-0.018255
+ridge_pca,"pca=0.9, alpha=10",7,45,-0.023991,0.109916,-1.014242,0.377778,-0.018199
+ridge_pca,"pca=0.9, alpha=100",6,45,-0.024008,0.109811,-1.015835,0.377778,-0.017661
+ridge_pca,"pca=0.9, alpha=1000",5,45,-0.023533,0.108579,-1.004414,0.377778,-0.013763
+ridge_pca,"pca=0.95, alpha=0.1",14,45,-0.028935,0.105314,-1.331889,0.422222,-0.019081
+ridge_pca,"pca=0.95, alpha=1",13,45,-0.028935,0.105311,-1.3319,0.422222,-0.019075
+ridge_pca,"pca=0.95, alpha=10",12,45,-0.028923,0.10536,-1.330105,0.422222,-0.01901
+ridge_pca,"pca=0.95, alpha=100",11,45,-0.028753,0.105422,-1.318691,0.422222,-0.01839
+ridge_pca,"pca=0.95, alpha=1000",10,45,-0.027112,0.105418,-1.230929,0.4,-0.01408
+boosting,"max_depth=2, max_iter=100, learning_rate=0.03",0,45,0.00399,0.076382,0.249211,0.466667,-0.002333
+boosting,"max_depth=2, max_iter=100, learning_rate=0.05",1,45,0.002102,0.076131,0.139582,0.444444,-0.004468
+boosting,"max_depth=2, max_iter=300, learning_rate=0.03",2,45,0.003589,0.079977,0.248881,0.444444,-0.00755
+boosting,"max_depth=2, max_iter=300, learning_rate=0.05",3,45,0.002954,0.079586,0.220165,0.444444,-0.011422
+boosting,"max_depth=3, max_iter=100, learning_rate=0.03",4,45,0.00462,0.072315,0.336423,0.533333,-0.004799
+boosting,"max_depth=3, max_iter=100, learning_rate=0.05",5,45,-0.002256,0.075461,-0.161471,0.511111,-0.0086
+boosting,"max_depth=3, max_iter=300, learning_rate=0.03",6,45,-0.000689,0.076453,-0.050857,0.511111,-0.015139
+boosting,"max_depth=3, max_iter=300, learning_rate=0.05",7,45,-0.003824,0.078194,-0.27189,0.466667,-0.021624
+boosting_pca,"pca=0.8, max_depth=2, max_iter=100, learning_rate=0.03",0,45,-0.010915,0.091741,-0.552418,0.444444,-0.003576
+boosting_pca,"pca=0.8, max_depth=2, max_iter=100, learning_rate=0.05",1,45,-0.011875,0.094407,-0.581462,0.422222,-0.005481
+boosting_pca,"pca=0.8, max_depth=2, max_iter=300, learning_rate=0.03",2,45,-0.011391,0.090648,-0.593555,0.444444,-0.008152
+boosting_pca,"pca=0.8, max_depth=2, max_iter=300, learning_rate=0.05",3,45,-0.014436,0.090336,-0.754194,0.377778,-0.011439
+boosting_pca,"pca=0.8, max_depth=3, max_iter=100, learning_rate=0.03",4,45,-0.009115,0.094575,-0.436085,0.466667,-0.005532
+boosting_pca,"pca=0.8, max_depth=3, max_iter=100, learning_rate=0.05",5,45,-0.011453,0.092125,-0.571419,0.444444,-0.008492
+boosting_pca,"pca=0.8, max_depth=3, max_iter=300, learning_rate=0.03",6,45,-0.011679,0.088556,-0.620193,0.444444,-0.012445
+boosting_pca,"pca=0.8, max_depth=3, max_iter=300, learning_rate=0.05",7,45,-0.014859,0.092147,-0.761122,0.4,-0.016471
+boosting_pca,"pca=0.9, max_depth=2, max_iter=100, learning_rate=0.03",8,45,-0.01252,0.094892,-0.599498,0.466667,-0.004076
+boosting_pca,"pca=0.9, max_depth=2, max_iter=100, learning_rate=0.05",9,45,-0.011238,0.093598,-0.548036,0.4,-0.005543
+boosting_pca,"pca=0.9, max_depth=2, max_iter=300, learning_rate=0.03",10,45,-0.014221,0.090359,-0.726588,0.4,-0.009179
+boosting_pca,"pca=0.9, max_depth=2, max_iter=300, learning_rate=0.05",11,45,-0.018407,0.083588,-1.034514,0.4,-0.01347
+boosting_pca,"pca=0.9, max_depth=3, max_iter=100, learning_rate=0.03",12,45,-0.018993,0.092092,-0.930626,0.444444,-0.006866
+boosting_pca,"pca=0.9, max_depth=3, max_iter=100, learning_rate=0.05",13,45,-0.017781,0.088843,-0.926059,0.444444,-0.010207
+boosting_pca,"pca=0.9, max_depth=3, max_iter=300, learning_rate=0.03",14,45,-0.020916,0.088701,-1.114131,0.311111,-0.015227
+boosting_pca,"pca=0.9, max_depth=3, max_iter=300, learning_rate=0.05",15,45,-0.021843,0.086681,-1.194179,0.333333,-0.021076
+boosting_pca,"pca=0.95, max_depth=2, max_iter=100, learning_rate=0.03",16,45,-0.011373,0.09244,-0.571103,0.466667,-0.003727
+boosting_pca,"pca=0.95, max_depth=2, max_iter=100, learning_rate=0.05",17,45,-0.012727,0.090101,-0.672764,0.422222,-0.004923
+boosting_pca,"pca=0.95, max_depth=2, max_iter=300, learning_rate=0.03",18,45,-0.017583,0.087977,-0.959551,0.4,-0.008875
+boosting_pca,"pca=0.95, max_depth=2, max_iter=300, learning_rate=0.05",19,45,-0.01898,0.085233,-1.097731,0.4,-0.013271
+boosting_pca,"pca=0.95, max_depth=3, max_iter=100, learning_rate=0.03",20,45,-0.020109,0.091023,-1.029007,0.444444,-0.006906
+boosting_pca,"pca=0.95, max_depth=3, max_iter=100, learning_rate=0.05",21,45,-0.019025,0.086972,-1.041581,0.444444,-0.010156
+boosting_pca,"pca=0.95, max_depth=3, max_iter=300, learning_rate=0.03",22,45,-0.025034,0.08326,-1.479184,0.377778,-0.016206
+boosting_pca,"pca=0.95, max_depth=3, max_iter=300, learning_rate=0.05",23,45,-0.024181,0.080546,-1.544126,0.377778,-0.021828
