@@ -240,3 +240,25 @@ What the numbers mean (checked, not a bug):
 - PCA: 10 components for 80%, 13 for 90%, 16 for 95% of the variance of the 19 features, the same at every validation refit (`pca_variance_study.csv`). PCA helped ridge a little and hurt boosting on validation.
 - Shuffled target: ridge fitted on a target shuffled within each date scores between -0.039 and +0.049 per seed (mean 0.012): a random mix of these features lines up with returns by chance at about the size of every model's validation result, so none of the validation differences is large against noise.
 - All 11 step 07 checks pass; step 08 re-run with the validation scores, all 5 checks pass.
+
+## Dec 10: settings frozen, test years run once
+
+- Copy of the validation-only version: git tag `pre-freeze` (commit 4ade6da).
+- `python -m src.step07_train_models --freeze` wrote `outputs/tables/frozen_settings.yaml` (the validation picks, unchanged); committed as 9f9e261 and tagged `freeze` before any test year was scored.
+- Then step 07 scored the test years (Jan 2016 to Sep 2025, 117 signals, 10 January refits) with the frozen settings, and step 08 traded them. All 12 step 07 checks pass (including "re-run of the validation tuning picks the frozen settings") and all 5 step 08 checks pass.
+- Nothing about features, settings or dates changes after this point. A clean rebuild re-runs the same frozen settings and must reproduce the same numbers (G5); that is not a second look.
+
+Test years, net of 10 bps (outputs/tables/backtest_returns.csv; rank correlation with y_demeaned from outputs/predictions):
+
+| Strategy | Annual net | Volatility | Max drawdown | IR vs universe_ew | Turnover / month | Mean rank corr (NW t) |
+|---|---|---|---|---|---|---|
+| crsp_vw_index | 15.6% | 15.1% | -23.7% | 0.51 | 0 | |
+| crsp_ew_index | 13.1% | 16.9% | -27.3% | 0.42 | 0 | |
+| universe_ew (main benchmark) | 12.4% | 16.4% | -26.1% | | 4.6% | |
+| momentum_12_1 | 12.4% | 16.1% | -21.3% | -0.01 | 30.0% | |
+| boosting_pca | 10.5% | 18.0% | -29.8% | -0.33 | 33.3% | -0.013 (-1.06) |
+| ridge_pca | 9.8% | 18.1% | -30.0% | -0.44 | 26.0% | -0.012 (-0.93) |
+| ridge | 9.8% | 18.0% | -29.5% | -0.50 | 29.1% | -0.012 (-0.95) |
+| boosting | 9.2% | 18.3% | -30.2% | -0.52 | 29.9% | -0.025 (-2.07) |
+
+Reading: no model beats the equal-weighted universe or the linear baseline by a margin larger than noise; boosting does not beat ridge (it is the worst, and its negative rank correlation is the only one near significance); PCA changes ridge by almost nothing and helps boosting by 1.3% a year. Step 09 adds Sharpe on excess return, cost sensitivity, break-even cost and the bootstrap tests.

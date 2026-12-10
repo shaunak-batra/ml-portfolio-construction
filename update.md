@@ -16,8 +16,8 @@ Last updated: Thursday, December 10, 2026. Read this first, then `docs/00_projec
 | Step 05: target and panel | Done (Dec 10), all 9 checks pass. `build/processed/panel.parquet` 121,534 rows; models fit on `y_fit`, evaluate on `y_demeaned` / `y_raw` |
 | Step 06: leakage tests | Done (Dec 10): tests 1 to 4 pass, test 5 pending until step 08. Refit rule in `src/lib/splits.Splits.refit_plan` and `train_mask` (step 07 must use them) |
 | Step 08: portfolio engine and backtest | Done (Dec 10): 5 checks pass, leakage test 5 passes, hand recomputation exact. Benchmarks run on all blocks; models are added automatically once step 07 writes `outputs/predictions/scores_<model>.parquet` |
-| Step 07: models | Validation done (Dec 10): 52 settings tuned on validation, 11 checks pass, validation scores saved, step 08 re-run with them. Test years NOT run: waiting for the freeze (`python -m src.step07_train_models --freeze`, commit, `git tag freeze`, run step 07 again, then step 08) |
-| Step 09 | Class skeleton. Next up after the freeze |
+| Step 07: models | Validation done (Dec 10): 52 settings tuned on validation, 11 checks pass, validation scores saved, step 08 re-run with them. Frozen (tag `freeze`, Dec 10) and test years run once: all checks pass. Test net returns: universe_ew 12.4%, boosting_pca 10.5%, ridge_pca 9.8%, ridge 9.8%, boosting 9.2%. Copy before the freeze: tag `pre-freeze` |
+| Step 09 | Class skeleton. Next up |
 | Deadline | Hard stop Dec 12; presentation after that |
 
 ## 2. Getting set up (once)
