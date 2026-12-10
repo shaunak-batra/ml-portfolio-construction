@@ -55,7 +55,8 @@ class FundamentalFeatures():
     universe:   pd.DataFrame    = None      # date, permno of universe stocks
     calendar:   pd.DataFrame    = None
     perQuarter: pd.DataFrame    = None      # one row per firm-quarter: inputs, usable_date
-    features:   pd.DataFrame    = None      # the output table
+    full:       pd.DataFrame    = None      # features plus their inputs and dates, for the checks
+    features:  pd.DataFrame    = None      # the output table
 
     def __init__(self):
         self.cfg = load_config()

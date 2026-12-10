@@ -23,8 +23,8 @@ def load_config(path=None):
         return yaml.safe_load(f)
 
 
-def get_logger(name=None):
-    """The shared course-style logger (src/utils/logger.py). `name` is kept for older calls."""
+def get_logger():
+    """The shared course-style logger (src/utils/logger.py)."""
     return Logger().log
 
 

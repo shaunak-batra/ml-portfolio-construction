@@ -98,14 +98,14 @@ target:
   horizon_months: 3
   demean: cross_sectional      # stock return minus average member, same window
   demean_universe: eligible    # the average is over the step 02 universe on that date, equal weighted
-  winsorize_pct: [1, 99]       # training rows only
+  winsorize_pct: [1, 99]       # gives y_fit, used only to fit models; evaluation uses y_demeaned
   winsorize_by: date           # percentiles computed separately on each signal date
 
 features:
-  # 11 price features (Shaunak, step 03)
+  # 11 price features (step 03)
   price: [mom_12_1, reversal_1m, resid_mom, industry_mom, ma_ratio_50_200,
           beta_60m, idio_vol, vol_12m, turnover, abnormal_turnover, size]
-  # 8 fundamental features (teammate, step 04)
+  # 8 fundamental features (step 04)
   fundamental: [book_to_market, earnings_yield, sales_to_price, gross_profitability,
                 roe, accruals, asset_growth, net_share_issuance]
   # only if time allows (first thing we cut)

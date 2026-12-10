@@ -54,11 +54,13 @@ class LeakageTests():
         TABLES.mkdir(parents=True, exist_ok=True)
 
     def add(self, test, detail, value, limit, status):
+        '''Record one test line and log it in green (PASS), red (FAIL) or yellow (PENDING).'''
         self.results.append({'test': test, 'detail': detail, 'value': value, 'limit': limit, 'status': status})
         color = {'PASS': Color.GREEN, 'FAIL': Color.RED}.get(status, Color.YELLOW)
         self.log.info(Color.apply(f'{status}  test {test}: {detail}: {value} (limit {limit})', color))
 
     def load_inputs(self):
+        '''Read the model panel and the calendar; find the industry dummy columns.'''
         self.panel = load(PROCESSED, 'panel.parquet')
         self.calendar = load(INTERIM, 'calendar.parquet')
         self.dummies = [c for c in self.panel.columns if c.startswith('ind_')]
@@ -191,11 +193,13 @@ class LeakageTests():
                  'identical' if same else 'different', 'identical', 'PASS' if same else 'FAIL')
 
     def test_random_scores(self):
+        '''Test 5 needs the portfolio engine, so step 08 runs it and replaces this PENDING line.'''
         self.add(5, 'random scores earn about the equal-weighted universe return minus costs', 'not run',
                  'run in step 08', 'PENDING')
 
     def save(self):
-        out = pd.DataFrame(self.results)
+        '''Output: outputs/tables/leakage_tests.csv, one line per test'''
+        out =pd.DataFrame(self.results)
         out.to_csv(TABLES / 'leakage_tests.csv', index=False)
         return out
 

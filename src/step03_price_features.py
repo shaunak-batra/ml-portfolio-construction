@@ -47,7 +47,10 @@ class PriceFeatures():
     win:        dict            = None      # window lengths (config: features.windows)
     minFrac:    float           = None      # share of a window that must have data
     daily:      pd.DataFrame    = None      # permno, date, ret, vol, shares, mktcap_mil
-    days:       pd.DatetimeIndex = None     # all trading days, the matrix rows
+    ff:         pd.DataFrame    = None      # daily Fama-French factors: date, mktrf, smb, hml, rf
+    universe:   pd.DataFrame    = None      # date, permno, ff12 of universe stocks
+    calendar:   pd.DataFrame    = None      # signal and trade dates (step 02)
+    days:      pd.DatetimeIndex = None     # all trading days, the matrix rows
     permnos:    np.ndarray      = None      # all stocks, the matrix columns
     mats:       dict            = None      # running sums of the daily matrices and the factors
     features:   pd.DataFrame    = None      # the output table

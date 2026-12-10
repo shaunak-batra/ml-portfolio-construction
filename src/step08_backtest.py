@@ -42,11 +42,13 @@ class Backtester():
     calendar:   pd.DataFrame    = None
     daily:      pd.DataFrame    = None      # permno, date, ret
     trades:     pd.DatetimeIndex = None     # the monthly trade days, one per calendar row
-    permnos:    np.ndarray      = None      # matrix columns: every universe stock
+    month:      pd.Series       = None      # signal date -> month position m in the calendar
+    permnos:   np.ndarray      = None      # matrix columns: every universe stock
     R:          np.ndarray      = None      # stock returns between trade days (months x stocks)
     tradable:   np.ndarray      = None      # the stock trades on that trade day
     results:    list            = None      # one DataFrame per strategy and block
-    checks:     list            = None
+    returns:    pd.DataFrame    = None      # all results in one table (backtest_returns.csv)
+    checks:    list            = None
 
     def __init__(self):
         self.cfg = load_config()
@@ -95,7 +97,12 @@ class Backtester():
         return res
 
     def block_scores(self, block, score_col=None, constant=False):
-        p = self.panel[self.panel['split'] == block]
+        '''
+        Input: block (str) - train, validation or test; score_col (str) - panel column used as the score;
+               constant (bool) - every stock gets the same score (used with frac=1.0 for the universe)
+        Output: DataFrame [date, permno, score] of the universe stocks in that block
+        '''
+        p =self.panel[self.panel['split'] == block]
         score = 0.0 if constant else p[score_col]
         return pd.DataFrame({'date': p['date'], 'permno': p['permno'], 'score': score})
 
@@ -233,14 +240,15 @@ class Backtester():
             'turnover_per_month': g['turnover'].mean(), 'avg_stocks': g['n_stocks'].mean()}), include_groups=False)
         summ.round(4).to_csv(TABLES / 'backtest_summary.csv')
         self.log.info(Color.apply('backtest summary:\n' + summ.round(4).to_string(), Color.BLUE))
-        self.all = res
+        self.returns = res
 
     def add(self, name, value, limit, passed):
+        '''Record one check line.'''
         self.checks.append({'check': name, 'value': value, 'limit': limit, 'passed': bool(passed)})
 
     def run_checks(self, random_summ):
         '''Output: step08_checks.csv, and the test 5 line of leakage_tests.csv'''
-        res = self.all
+        res = self.returns
         eng = res[res['weight_sum'].notna()]
         dev = (eng['weight_sum'] - 1).abs().max()
         self.add('Target weights sum to 1 in every month', f'{dev:.1e}', '< 1e-9', dev < 1e-9)

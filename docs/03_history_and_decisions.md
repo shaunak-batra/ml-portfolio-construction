@@ -195,3 +195,19 @@ Step 08 results (`outputs/tables/backtest_summary.csv`), annual net returns:
 | CRSP EW index | 6.2% | 14.5% | 13.1% |
 | CRSP VW index | 1.2% | 14.4% | 15.6% |
 Turnover per month: universe 5%, momentum 30%, random 55%. Random vs universe gross difference at most 0.06% a year (test 5 PASS). Universe portfolio vs CRSP EW index: monthly correlation 0.993. Hand recomputation: differences 3e-16 (returns) and 2e-15 (turnover) over 47 of 47 months. All 5 checks pass. Run time 3 seconds.
+
+## Dec 10: full alignment pass against the course code and the project description
+
+Checked every file in `src/`, `run_all.py`, `config.yaml` and the notebooks against the professor's code (`../Python Code/`, `../Lecture 4/Code/`, the provided assignment files such as `Assignments/9/regime_detection_original.py` and `rs_test_original.py`) and against `../Course Projects/project desc.pdf` and the PCA lecture (`../Lecture 12/Lecture 12-PCA.pdf`).
+
+| Item | Finding | Action |
+|---|---|---|
+| Step classes | One class per step, typed aligned attributes, `__init__` stores settings, prose blocks in `__main__`: matches `random_forest.py` / `rs_test_original.py`. | Declared the attributes that were set in methods but missing from the class header (step 03: `ff`, `universe`, `calendar`; step 04: `full`; step 08: `month`, `returns`). |
+| Docstrings | His methods use `Input:` / `Output:` where useful. | Added the missing method docstrings (step 06: `add`, `load_inputs`, `test_random_scores`, `save`; step 08: `block_scores`, `add`). |
+| `src/lib/` | Classes of `@staticmethod`s, like `Plots` / `Plots2D`. `src/common.py` stays a module of plain functions, like his `utils/dataManager.py`. | None. |
+| Logging | Every message goes through `Logger` / `Color.apply`, except `run_all.py`, which used `print`. | `run_all.py` now logs with the course logger and has a prose block like his driver files. |
+| Comments | No comment says who did what, except two config.yaml lines. | Removed "Shaunak" / "teammate" from config.yaml; fixed the winsorize comment (y_fit is used only to fit models). |
+| PCA | The lecture centres the data and keeps the top eigenvectors of the covariance matrix; sklearn PCA does the same on the training rows. Our features share one scale (-0.5..0.5), so covariance PCA needs no extra scaling. | None. |
+| Project description | All graded points are covered or planned; the restated-Compustat limitation stays a report item. | None. |
+
+After the changes, `run_all.py --from 1 --to 6` and step 08 reproduce all 39 output files byte for byte; every check and leakage test still passes.
