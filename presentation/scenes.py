@@ -138,8 +138,6 @@ class Sleeves(Scene):
 
         # 1. rank the universe by score and buy the top fraction, equal weight
         n = 25
-        rng = np.random.default_rng(cfg['project']['seed'])
-        scores = np.sort(rng.normal(size=n))[::-1]
         dots = VGroup(*[Dot(radius=0.13).set_fill('#c8c8c8', 1) for _ in range(n)]).arrange(RIGHT, buff=0.2)
         dots.move_to([0, 1.3, 0])
         perf = pd.read_csv(TABLES / 'performance.csv')
