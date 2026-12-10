@@ -286,7 +286,7 @@ Test years (Jan 2016 to Dec 2025, 119 holding months), net of 10 bps, Sharpe on 
 
 G5, clean rebuild: the repository was cloned into a scratch folder, `outputs/` emptied except `frozen_settings.yaml`, `data_final/` linked read-only, and `run_all.py` run from step 01 with the project `.venv` (1 min 50 s). All 9 steps passed and all 37 tables and the 4 score files came out byte-identical to the project copies.
 
-Data licence: `outputs/tables/hand_check_rebalance.csv` holds stock-level CRSP returns, so it is no longer tracked by git (it stays local and step 08 rebuilds it). An earlier commit still holds it in the history of the public repository; removing it from history needs a rewrite and force push, which is the owners' decision.
+Data licence: `outputs/tables/hand_check_rebalance.csv` holds stock-level CRSP returns, so it is no longer tracked by git (it stays local and step 08 rebuilds it). Earlier commits also held it; they were rewritten the same day (next section).
 
 ## Dec 10: presentation animations (manimgl) and the two environments
 
@@ -297,3 +297,22 @@ Decision: three short animations for the 15-minute presentation, made with manim
 - `presentation/scenes.py` reads every number from config.yaml and outputs/tables (model_fits, backtest_returns, performance, bootstrap_tests) and takes colors and names from `src/lib/plots.Plots`, so the videos always agree with the report and the figures. Nothing in the pipeline depends on the animations.
 - Output: `outputs/animations/SplitAndRefit.mp4` (24 s), `Sleeves.mp4` (19 s), `TestResults.mp4` (25 s), 1920x1080, 30 fps.
 - `.vscode/settings.json` points VS Code (terminal and notebooks) at `.venv/bin/python`.
+
+## Dec 10: repository cleaned for a fresh clone
+
+Goal: one public repository that holds everything needed, contains no WRDS data, and that the teammate can clone and rebuild from the `data_final.zip` on Google Drive.
+
+- History rewrite: `outputs/tables/hand_check_rebalance.csv` (stock-level CRSP returns) was removed from every commit with `git filter-branch` and force-pushed. No other WRDS file was ever committed; every other tracked table is an aggregate (portfolio returns, checks, statistics). Content is unchanged otherwise, but the commit ids changed:
+
+  | Ref | Old id | New id |
+  |---|---|---|
+  | tag `pre-freeze` | 4ade6da | 7b84484 |
+  | tag `freeze` | 9f9e261 | 2332d7d |
+  | test-year run | 71e6ced | 4a499a7 |
+
+  The freeze order is unchanged. The settings commit still comes before the test-year commit, and `frozen_settings.yaml` is byte-identical.
+- `requirements.txt` is pinned to the exact versions that produced the frozen results (pandas 3.1.2, numpy 2.5.5, scikit-learn 1.9.1 and others), so a fresh install rebuilds byte-identical. No package was added.
+- `run_all.py` checks every raw file in `data_final/` against `data_final/MANIFEST.csv` (present, same row count) before step 01, and says so plainly if the zip was unpacked one folder too deep.
+- `README.md` rewritten as the entry point: question, result, setup in five steps, layout, steps. The check after a rebuild is that `git status` shows no changed files.
+- The planned owner labels were taken out of README and `update.md`, because they described the plan, not the work. `docs/00_project_rules.md` keeps the plan labelled as a plan. The report's contributions section must state what each person actually did.
+- Course files the docs mention (`../Course Projects/project desc.pdf`, `../Python Code/`) are marked as outside the repository. They are course material and are not published.

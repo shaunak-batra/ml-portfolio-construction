@@ -1,67 +1,114 @@
-# ML for Portfolio Construction and Trading (FRE-GY 7773)
+# Machine Learning for Portfolio Construction and Trading (FRE-GY 7773)
 
-This folder is the project root. Run every command from here. **Start with `update.md`**: current status, numbers so far, setup, and what each next step must do. Project rules are in `docs/00_project_rules.md`.
+**Question:** do machine learning stock rankings beat simple benchmarks after trading costs, and does PCA help?
 
-Question: do machine learning stock rankings beat simple benchmarks after trading costs, and does PCA help?
-Universe: S&P 500 members on each date. Models: ridge and boosting, each with and without PCA.
-Portfolio: top 20% by predicted score, equal weight, three overlapping 3-month sleeves, 10 bps cost.
-Deadline: December 10 in the course plan, hard stop December 12 (see `update.md` for the working schedule).
+- **Universe:** S&P 500 members on each date, financials dropped (about 405 stocks).
+- **Models:** ridge and gradient boosting, each with and without PCA. Every model is refit each January using only labels that had already ended.
+- **Portfolio:** top 20% by predicted 3-month return, equal weight, long only, three overlapping 3-month sleeves, 10 bps cost on traded dollars.
+- **Split:**
+  - Train: Jan 2001 to Sep 2011.
+  - Validation: Jan 2012 to Sep 2015.
+  - Test: Jan 2016 to Sep 2025, run once after the settings were frozen (git tag `freeze`).
 
-## How to run
-```
-python3 -m venv .venv                      # once, creates the project's own environment
-.venv/bin/pip install -r requirements.txt  # once
-.venv/bin/python run_all.py                # everything, in order
-.venv/bin/python run_all.py --from 3 --to 5   # only some steps
-```
-Always use `.venv/bin/python`, never the system Python. Each step reads files written by the step before it, so run them in order the first time.
+## Result (test years, net of 10 bps; `outputs/tables/performance.csv`)
 
-## What each folder is for
-| Folder or file | What goes in it | Why it exists |
-|---|---|---|
-| `config.yaml` | Every setting: dates, universe, feature list, model grids, portfolio rules, costs | One place to change a number. Code never hard-codes a setting. |
-| `run_all.py` | Runs steps 01 to 09 in order | Gate G5: one command rebuilds every number. |
-| `data_final/` | Parquet copies of the 17 original WRDS files, nothing cleaned (see `MANIFEST.csv`) | Never edited. If something looks wrong later, we start from here. Not on GitHub. The original gzip and zip files are backed up outside the project in `../DATA_backup`. |
-| `build/interim/` | Cleaned pieces: universe, calendar, price features, fundamental features | Middle results that two steps share. Safe to delete and rebuild. |
-| `build/processed/` | `panel.parquet`: the final table the models read | One table, one row per stock and date, with split label and target. |
-| `src/common.py` | Paths, config loader, save/load helpers | So no step guesses a path. |
-| `src/stepNN_*.py` | The nine pipeline steps (table below) | One job per file, in the order we run them. |
-| `src/lib/` | Reusable functions: `splits`, `standardize`, `models`, `portfolio`, `metrics` | Logic that more than one step needs. Steps stay short. |
-| `outputs/predictions/` | Model scores per stock and date | What the portfolio engine reads. |
-| `outputs/tables/` | Every table in the report as CSV, plus validation results and frozen settings | Each number in the report must trace to a file here. |
-| `outputs/figures/` | Every chart as PNG | Same rule. |
-| `notebooks/` | Exploration and the final results view | Notebooks look and explain. They never produce numbers the scripts do not. |
-| `report/` | Report draft and slides | Written from `outputs/` only. |
+| Strategy | Net return / yr | Sharpe | Max drawdown | IR vs equal-weighted universe |
+|---|---|---|---|---|
+| S&P 500 value-weighted (CRSP) | 15.6% | 0.90 | −23.7% | +0.51 |
+| Equal-weighted universe (main benchmark) | 12.4% | 0.67 | −26.1% | – |
+| 12-1 momentum, top 20% | 12.4% | 0.68 | −21.3% | −0.01 |
+| Boosting + PCA | 10.5% | 0.53 | −29.8% | −0.33 |
+| Ridge + PCA | 9.8% | 0.49 | −30.0% | −0.44 |
+| Ridge (baseline model) | 9.8% | 0.49 | −29.5% | −0.50 |
+| Boosting | 9.2% | 0.46 | −30.2% | −0.52 |
+
+- **No model beats the benchmark.** Every model trails the equal-weighted universe even before costs, so there is no break-even cost.
+- **The differences are noise.** A block bootstrap with a Holm adjustment finds no significant difference for:
+  - boosting vs ridge;
+  - PCA vs no PCA;
+  - any model vs the benchmark.
+- **Where to find more:** the full tables are in `outputs/tables/`, the figures in `outputs/figures/`, and the presentation videos in `outputs/animations/`.
+
+## Set up and rebuild every number
+
+Tested on macOS with Python 3.12. The whole run takes about 2 minutes and needs about 4 GB of free memory.
+
+1. **Clone the repository**
+   ```
+   git clone https://github.com/shaunak-batra/ml-portfolio-construction.git
+   cd ml-portfolio-construction
+   ```
+2. **Create the project's own environment.** Nothing is installed into your system Python. The versions in `requirements.txt` are pinned on purpose.
+   ```
+   python3.12 -m venv .venv
+   .venv/bin/pip install -r requirements.txt
+   ```
+   On Windows, use `.venv\Scripts\python` wherever this README says `.venv/bin/python`. In VS Code, the workspace setting already selects `.venv` for the terminal and the notebooks.
+3. **Add the data.** It is not on GitHub, because of the WRDS licence.
+   - Unzip `data_final.zip` (shared on Google Drive) so that the folder `data_final/` sits directly in the project root, next to `config.yaml`:
+     ```
+     data_final/MANIFEST.csv
+     data_final/README.txt
+     data_final/crsp_daily_sp500_1996_2025.parquet   ... 17 parquet files in all
+     ```
+   - If the unzip produced `data_final/data_final/`, move the inner files up one level.
+   - Never edit these files.
+4. **Run everything**
+   ```
+   .venv/bin/python run_all.py                  # steps 01 to 09
+   .venv/bin/python run_all.py --from 7 --to 9  # only some steps
+   ```
+   - Before step 01, `run_all.py` checks every raw file against `data_final/MANIFEST.csv`.
+   - Each step runs its own checks, and the run stops at the first failure.
+   - Step 06 holds the leakage tests.
+5. **Check the result.**
+   - Run `git status`. It should list no changed files: the rebuild writes every table, score and figure byte-identical to the committed ones.
+   - Logs go to `log/`, which is not committed.
+
+## Layout
+
+| Path | What it holds |
+|---|---|
+| `config.yaml` | Every setting: dates, universe rules, features, model grids, portfolio rules, costs. No step hard-codes a setting. |
+| `run_all.py` | Runs steps 01 to 09 in order and stops at the first failed check. |
+| `src/stepNN_*.py` | The nine steps, one class each. Each file's top docstring gives its inputs, outputs and checks. |
+| `src/lib/` | Shared helpers: `splits`, `standardize`, `models`, `metrics`, `portfolio`, `plots`. |
+| `src/common.py`, `src/utils/logger.py` | Paths, config loader, parquet helpers, and the course logger. |
+| `data_final/` | Raw WRDS tables as parquet, uncleaned and read-only. Not in git. |
+| `build/` | Cleaned tables, features and the model panel. Not in git; rebuilt by steps 01 to 05. |
+| `outputs/predictions/` | Model scores per stock and date. Not in git (stock-level); rebuilt by step 07. |
+| `outputs/tables/`, `outputs/figures/` | Every number and chart for the report. `frozen_settings.yaml` holds the frozen model settings. |
+| `outputs/animations/`, `presentation/` | Videos for the talk and the manimgl scenes that render them. See below. |
+| `notebooks/` | For looking only. They never produce numbers the scripts do not. |
+| `docs/` | Assignment brief, design, decision log, data audit and the plan PDF. |
+| `update.md` | Status, every number so far, and what is left. |
+| `docs/00_project_rules.md` | Project rules: code style, frozen design, data rules. |
 
 ## The nine steps
-| Step | File | Owner | What it does | Gate |
-|---|---|---|---|---|
-| 01 | `step01_load_and_clean_data` | Teammate with Shaunak | Clean the tables in `data_final/`, save parquet | G1 |
-| 02 | `step02_build_universe` | Shaunak | Members on each date, trading calendar, data audit | G1 |
-| 03 | `step03_price_features` | Shaunak | 11 price and volume features | G2 |
-| 04 | `step04_fundamental_features` | Teammate | 8 accounting features with safe timing | G2 |
-| 05 | `step05_targets_and_panel` | Shaunak | 3-month target, rank scaling, split labels, final panel | G2 |
-| 06 | `step06_leakage_tests` | Both | Five tests that prove no future data leaks | G2 |
-| 07 | `step07_train_models` | Shaunak ridge, teammate boosting | Tune on validation, refit each January, save scores | G3, G4 |
-| 08 | `step08_backtest` | Teammate | Sleeves, netted trades, costs, benchmarks | G3 |
-| 09 | `step09_evaluate` | Teammate (metrics), both (figures) | Metrics, bootstrap, every table and figure | G5 |
 
-Gates: G1 raw data pulled (Wed Dec 2), G2 price features and leakage tests pass (Thu Dec 3), G3 hand check matches the engine (Fri Dec 4), G4 settings frozen and test run once (Mon Dec 7), G5 clean rebuild reproduces every number (Wed Dec 9).
+| Step | File | What it does |
+|---|---|---|
+| 01 | `step01_load_and_clean_data` | Cleans the raw tables: duplicates, zero prices, delisting returns, Nasdaq volume, report dates, links. |
+| 02 | `step02_build_universe` | Members on each date, signal and trade calendar, data audit. |
+| 03 | `step03_price_features` | 11 price and volume features. |
+| 04 | `step04_fundamental_features` | 8 accounting features, each used only after its report date. |
+| 05 | `step05_targets_and_panel` | 3-month target, rank scaling, split labels, the model panel. |
+| 06 | `step06_leakage_tests` | Leakage tests 1 to 4. Test 5 (random scores) runs in step 08. |
+| 07 | `step07_train_models` | Tunes on validation, refits each January, writes the scores. |
+| 08 | `step08_backtest` | Sleeves, netted trades, costs, benchmarks, hand-checked rebalance. |
+| 09 | `step09_evaluate` | Performance, cost sensitivity, rank correlation, deciles, bootstrap, figures. |
 
-## Rules we agreed
-1. The test years (2016 to 2025) are run once, after the settings freeze on Dec 7.
-2. A feature may use only data known on the signal day.
-3. No step edits `data_final/`.
-4. Every number in the report traces to a file in `outputs/`.
-5. Change settings in `config.yaml`, then tell the other person.
+## Presentation animations (optional, separate environment)
 
-## Data files each step writes
-- `data_final/` (given): the 16 tables listed in `config.yaml` under `data.raw_files` (plus a duplicate of the membership table)
-- `build/interim/`: clean_<name> for each raw file, then universe, calendar, features_price, features_fund
-- `build/processed/`: panel
-- `outputs/predictions/`: scores_ridge, scores_ridge_pca, scores_boosting, scores_boosting_pca
+The videos in `outputs/animations/` were made with [manimgl](https://github.com/3b1b/manim) and read their numbers only from `outputs/tables/`. They use their own environment, so the pipeline's `requirements.txt` stays small:
+```
+python3.12 -m venv .venv-anim
+.venv-anim/bin/pip install -r presentation/requirements-anim.txt
+```
+The render command is in the docstring of `presentation/scenes.py`.
 
-## Working together
-- One person per file at a time. Pull before you start, push when you finish a step.
-- Put data files on your own computer only. `.gitignore` keeps data out of GitHub.
-- When a step is done, tick its checklist in the step file's top comment.
+## Rules
+1. **The test years run once.** That was done with the frozen settings (tag `freeze`). Nothing about features, settings or dates changes after it.
+2. **No look-ahead.** A feature uses only data known on the signal day.
+3. **Settings live in `config.yaml`.** Every number in the report traces to a file in `outputs/`.
+4. **Never commit WRDS data or stock-level rows.** `.gitignore` keeps out `data_final/`, `build/`, `outputs/predictions/` and `outputs/tables/hand_check_rebalance.csv`.

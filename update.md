@@ -25,20 +25,15 @@ Last updated: Thursday, December 10, 2026. Read this first, then `docs/00_projec
 
 ## 2. Getting set up (once)
 
-1. Clone the repository and open a terminal in its folder.
-2. Create the virtual environment (keeps the project away from your system Python):
-   ```
-   python3 -m venv .venv
-   .venv/bin/pip install -r requirements.txt
-   source .venv/bin/activate        # prompt shows (.venv)
-   ```
-   In VS Code pick `.venv/bin/python` as interpreter and notebook kernel. If Pylance offers to turn on type checking, say No.
-3. **The data is not on GitHub** (WRDS licence). Put the 16 parquet files in a folder called `data_final/` in the project root, exactly as named in `config.yaml` under `data.raw_files`. Ask Shaunak for the folder if you do not have it. Never edit these files.
-4. Check everything works:
-   ```
-   python run_all.py --from 1 --to 1
-   ```
-   You should see "Step 01 done: all checks pass" and 14 files appear in `build/interim/`.
+Follow `README.md`, section "Set up and rebuild every number". In short:
+
+1. Clone the repository.
+2. Create `.venv` with Python 3.12 and run `.venv/bin/pip install -r requirements.txt`. The versions are pinned so the rebuild is byte-identical.
+3. Unzip `data_final.zip` from Google Drive, so that `data_final/` holds 17 parquet files plus `MANIFEST.csv` and `README.txt`, directly in the project root.
+4. Run `.venv/bin/python run_all.py`:
+   - It checks every raw file against `MANIFEST.csv` first.
+   - It then runs steps 01 to 09 in about 2 minutes.
+   - Afterwards, `git status` should show no changed files.
 
 ## 3. How the code is organised
 
@@ -59,7 +54,7 @@ docs/                    brief, proposal, decisions log, data audit, plan PDF
 notebooks/               for looking only, never for producing results
 ```
 
-**Code style.** We write the code the way the professor writes his course code (see `../Python Code/` and `Lecture 4/Code/random_forest.py`):
+**Code style.** We write the code the way the professor writes his course code (see `../Python Code/` and `../Lecture 4/Code/random_forest.py`, course files outside the repository):
 - One class per step file. Class attributes are listed at the top with their types, `__init__` loads the config, methods do the work.
 - At the bottom, an `if __name__ == '__main__':` block calls the methods in order. Before each call, a triple-quoted paragraph says in plain words what is being done and why.
 - Logging: `self.log.info(Color.apply(f'...', Color.BLUE))`. Every table written logs its row count.
@@ -141,46 +136,39 @@ Settled Dec 6 (each is now a setting in `config.yaml`):
 | Sharpe ratio | On excess return over the risk-free rate | Step 09 |
 | Break-even cost | Cost at which the strategy matches the equal-weighted benchmark | Steps 08, 09 |
 
-## 6. What each next step must do
+## 6. What each step does
 
-Every step file has its inputs, outputs and checklist in its top docstring. Short version:
+Every step is done. Each step file has its inputs, outputs and checklist in its top docstring. Short version:
 
-**Step 02, universe and calendar** (Shaunak). DONE Dec 6: `build/interim/calendar.parquet` [month, signal_date, trade_date, window_end, block] and `universe.parquet` (use rows with `in_universe`; `ff12` is the industry). Members on each date (never today's list), drop SIC 6000 to 6999, common shares, price at least $5 and 12 months of history on the signal day. Signal day = second-to-last trading day of the month, trade day = last trading day, `window_end` = last trading day three months later. Map SIC to the 12 Fama-French industries. Done when the audit shows about 400 to 430 stocks per month.
+**Step 02, universe and calendar.** DONE Dec 6: `build/interim/calendar.parquet` [month, signal_date, trade_date, window_end, block] and `universe.parquet` (use rows with `in_universe`; `ff12` is the industry). Members on each date (never today's list), drop SIC 6000 to 6999, common shares, price at least $5 and 12 months of history on the signal day. Signal day = second-to-last trading day of the month, trade day = last trading day, `window_end` = last trading day three months later. Map SIC to the 12 Fama-French industries. Done when the audit shows about 400 to 430 stocks per month.
 
-**Step 03, 11 price features** (Shaunak). DONE Dec 10: `build/interim/features_price.parquet` [date, permno, 11 features], unscaled, universe rows only. Definitions in the step 03 docstring. Build a return index per stock from `ret` (prices are not split adjusted). mom_12_1, reversal_1m, resid_mom, industry_mom, ma_ratio_50_200, beta_60m, idio_vol, vol_12m, turnover, abnormal_turnover, size. Only data up to the signal-day close.
+**Step 03, 11 price features.** DONE Dec 10: `build/interim/features_price.parquet` [date, permno, 11 features], unscaled, universe rows only. Definitions in the step 03 docstring. Build a return index per stock from `ret` (prices are not split adjusted). mom_12_1, reversal_1m, resid_mom, industry_mom, ma_ratio_50_200, beta_60m, idio_vol, vol_12m, turnover, abnormal_turnover, size. Only data up to the signal-day close.
 
-**Step 04, 8 fundamental features** (teammate). DONE Dec 10: `build/interim/features_fund.parquet` [date, permno, 8 features], unscaled, universe rows only. Timing rules in the step 04 docstring. Join `clean_compustat_q` to stocks with `clean_ccm_link` (best `prim_rank` valid on the date). Use a quarter only on or after its `available_date`. book_to_market (`ceqq` / market cap), earnings_yield and sales_to_price (last four quarters of `ibq` and `saleq` / market cap), gross_profitability ((`revtq` - `cogsq`) last four quarters / `atq`), roe (`ibq` / previous `ceqq`), accruals, asset_growth (`atq` vs four quarters ago), net_share_issuance (log change of split-adjusted `cshoq`, use `ajexq`). Do not use deferred taxes.
+**Step 04, 8 fundamental features.** DONE Dec 10: `build/interim/features_fund.parquet` [date, permno, 8 features], unscaled, universe rows only. Timing rules in the step 04 docstring. Join `clean_compustat_q` to stocks with `clean_ccm_link` (best `prim_rank` valid on the date). Use a quarter only on or after its `available_date`. book_to_market (`ceqq` / market cap), earnings_yield and sales_to_price (last four quarters of `ibq` and `saleq` / market cap), gross_profitability ((`revtq` - `cogsq`) last four quarters / `atq`), roe (`ibq` / previous `ceqq`), accruals, asset_growth (`atq` vs four quarters ago), net_share_issuance (log change of split-adjusted `cshoq`, use `ajexq`). Do not use deferred taxes.
 
-**Step 05, target and panel** (Shaunak). DONE Dec 10: panel columns date, permno, trade_date, window_end, split, y_raw, y_demeaned, y_fit (fitting target only), 19 scaled features, 11 `ind_` dummies. 3-month compounded return after the trade day minus the average member; `y_fit` is clipped per date and used only for fitting. Rank-scale the 19 features with `src/lib/standardize.Standardize.rank_scale`. Label train, validation, test with `src/lib/splits.Splits.block_masks`. Industry dummies added unscaled.
+**Step 05, target and panel.** DONE Dec 10: panel columns date, permno, trade_date, window_end, split, y_raw, y_demeaned, y_fit (fitting target only), 19 scaled features, 11 `ind_` dummies. 3-month compounded return after the trade day minus the average member; `y_fit` is clipped per date and used only for fitting. Rank-scale the 19 features with `src/lib/standardize.Standardize.rank_scale`. Label train, validation, test with `src/lib/splits.Splits.block_masks`. Industry dummies added unscaled.
 
-**Step 06, five leakage tests** (Shaunak tests 1 to 4, teammate test 5). Must pass before any model is run.
+**Step 06, five leakage tests.** DONE Dec 10: tests 1 to 4 here, test 5 (random scores) in step 08; all pass (`outputs/tables/leakage_tests.csv`).
 
-**Step 07, models** (Shaunak ridge and PCA, teammate boosting). Tune on validation only; best mean monthly rank correlation wins, tie goes to the simpler setting. Refit every January using only rows whose label has ended. Uses `src/lib/models.Models.make_model`.
+**Step 07, models.** DONE Dec 10. Tune on validation only; best mean monthly rank correlation wins, tie goes to the simpler setting. Refit every January using only rows whose label has ended. Uses `src/lib/models.Models.make_model`.
 
-**Step 08, portfolio engine and backtest** (teammate). Top 20%, equal weight, three overlapping 3-month sleeves, net trades, 10 bps on traded dollars (also 0, 5, 25, 50 and break-even). DONE Dec 10: engine in `src/lib/portfolio.Portfolio`; outputs `backtest_returns.csv`, `backtest_summary.csv`, `random_score_test.csv`, `hand_check_rebalance.csv`. Benchmarks: equal-weighted members, value-weighted index, 12-1 momentum top 20%.
+**Step 08, portfolio engine and backtest.** Top 20%, equal weight, three overlapping 3-month sleeves, net trades, 10 bps on traded dollars (also 0, 5, 25, 50 and break-even). DONE Dec 10: engine in `src/lib/portfolio.Portfolio`; outputs `backtest_returns.csv`, `backtest_summary.csv`, `random_score_test.csv`, `hand_check_rebalance.csv`. Benchmarks: equal-weighted members, value-weighted index, 12-1 momentum top 20%.
 
-**Step 09, evaluation** (teammate metrics, both figures). Return, volatility, Sharpe, drawdown, information ratio, turnover, rank correlation with Newey-West t-stat, bootstrap tests, all figures. Helpers already in `src/lib/metrics.py`.
+**Step 09, evaluation.** DONE Dec 10. Return, volatility, Sharpe, drawdown, information ratio, turnover, rank correlation with Newey-West t-stat, bootstrap tests, all figures. Helpers already in `src/lib/metrics.py`.
 
-## 7. Schedule to the hard stop (Dec 12)
+## 7. What is left (hard stop Dec 12)
 
-| Day | Shaunak | Teammate |
-|---|---|---|
-| Sat Dec 5 | Step 02 | Read this file, set up, start `portfolio.py` engine on made-up scores |
-| Sun Dec 6 | Steps 03 and 05 | Step 04, engine functions |
-| Mon Dec 7 | Step 06 tests 1 to 4, first ridge run | Step 08, random-score test, hand check of one rebalance together |
-| Tue Dec 8 | Ridge tuning, PCA study | Boosting grid, boosting + PCA, metrics |
-| Wed Dec 9 | Draft frozen settings, joint review | Validation backtests |
-| Thu Dec 10 | Freeze, tag, run test years once | Export tables and figures |
-| Fri Dec 11 | Report: data, features, target, ridge, PCA; slides 1 to 5 | Report: boosting, portfolio, results; slides 6 to 9 |
-| Sat Dec 12 | Clean rebuild, trace every number, submit | Same |
+| Item | Notes |
+|---|---|
+| Report, about 10 pages | Built only from `outputs/`. The syllabus requires a detailed account of each member's contributions, written as what each person actually did. Cover the restated-Compustat limitation, the ridge alpha grid finding, the 2012 to 2015 factor regime flip, and why White's Reality Check is moot (no model beats the benchmark). |
+| Slides for the 15-minute talk | Figures from `outputs/figures/`; videos from `outputs/animations/`. |
+| Submit | Check every number against `outputs/tables/` one last time. |
 
-If we fall behind, cut in this order: optional models, the three earnings features, bootstrap and robustness runs, fundamentals beyond the valuation ratios and gross profitability. Never cut: price features, book-to-market, earnings yield, both models, the PCA study, the costs backtest, the freeze, the honest report.
-
-**The freeze:** both agree validation is finished, write every setting to `outputs/tables/frozen_settings.yaml`, commit, `git tag freeze`, run the test years (Jan 2016 to Sep 2025) once. Nothing about features, settings or dates changes after that.
+**The freeze (done Dec 10):** every setting is in `outputs/tables/frozen_settings.yaml`, under git tag `freeze`. The test years (Jan 2016 to Sep 2025) were run once. Nothing about features, settings or dates changes after that.
 
 ## 8. Working together on GitHub
 
 - Pull before you start: `git pull`. Commit small and often, push when a step works.
 - One person per file at a time. Tell the other person before changing `config.yaml` or anything in `src/lib/`.
 - After finishing a step: tick its checklist in the file, update the status list in `docs/00_project_rules.md`, add a line to this file if a number or decision changed.
-- Never commit data. `.gitignore` already keeps out `data_final/`, `build/`, `log/` and `.venv/`.
+- Never commit data or stock-level rows. `.gitignore` already keeps out `data_final/`, `build/`, `outputs/predictions/`, `outputs/tables/hand_check_rebalance.csv`, `log/` and the two venvs.
