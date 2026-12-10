@@ -148,3 +148,14 @@ Step 03 results: 121,534 rows (every universe stock on every signal date). Missi
 | Known limit | Compustat values are the latest restated numbers, not the first-reported ones. | No point-in-time Compustat in the pull; state it in the report. |
 
 Step 04 results: 121,534 rows, 99.7% of universe rows linked. Missing: accruals 5.4%, roe 4.1%, book_to_market 4.0%, others under 2%. Medians: book_to_market 0.32, earnings_yield 0.046, sales_to_price 0.53, gross_profitability 0.28. All 9 checks pass (`outputs/tables/step04_checks.csv`); the truncated-history test was run once on all 300 signal dates with 0 differences, and runs on every 10th date in the pipeline. Run time 6 seconds.
+
+## Dec 10: step 05 (target and panel) done
+| Topic | Decision | Reason |
+|---|---|---|
+| Target window | Compound daily returns of the days after the trade day, up to and including window_end. Trade-day return excluded. | The portfolio buys at the trade-day close. |
+| Delisting inside the window | The last return already holds the delisting return (step 01); money earns 0 afterwards. Missing daily returns count as 0. | Agreed Dec 6 (`portfolio.cash_after_delisting`). |
+| Clipping | `y_fit` = y_demeaned clipped at the 1st/99th percentile of its own date, computed for every row. Models fit on `y_fit`; every evaluation uses unclipped `y_demeaned` or `y_raw`. | Validation rows become training rows when the test years are refit, so the fitting target must exist for them too. Per-date cut-offs use only that date's stocks: nothing moves between dates. |
+| Industry dummies | 11 columns `ind_<name>`, Money left out. | Empty after the financial filter. |
+| Last 3 months (Oct to Dec 2025) | Kept with split "gap" and no target. | Their 3-month window runs past the data. |
+
+Step 05 results: panel 121,534 rows x 37 columns (`build/processed/panel.parquet`). Signals: train 129, validation 45, test 117. Mean 3-month return: train 2.1%, validation 3.4%, test 3.2%. Average y_raw per date vs CRSP equal-weighted index over the same windows: correlation 0.993. Hand recomputation of the target from daily rows: difference 2e-15. All 9 checks pass (`outputs/tables/step05_checks.csv`).

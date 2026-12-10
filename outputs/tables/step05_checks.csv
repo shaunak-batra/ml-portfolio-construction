@@ -1,0 +1,10 @@
+check,value,limit,passed
+"Duplicate (date, permno)",0,0,True
+Split labels,"gap, test, train, validation","train, validation, test, gap",True
+Signal dates train / validation / test,129 / 45 / 117,129 / 45 / 117,True
+"Missing target in train, validation or test",0,0,True
+Largest per-date mean of y_demeaned,2.1e-17,< 1e-12,True
+Scaled features inside -0.5..0.5,-0.499 to 0.499,-0.5 to 0.5,True
+Rows in more than one industry,0,0,True
+Hand recomputation of y_raw from daily rows (max abs diff),1.8e-15,< 1e-9,True
+"Average y_raw vs CRSP equal-weighted index, same windows (corr)",0.9926,> 0.95,True
