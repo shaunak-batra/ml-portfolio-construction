@@ -1,0 +1,9 @@
+model,block,months,mean_rank_corr,std_rank_corr,nw_t,share_positive,oos_r2
+boosting,test,117,-0.0249,0.1003,-2.0748,0.3846,-0.0063
+boosting,validation,45,0.004,0.0764,0.2492,0.4667,-0.0023
+boosting_pca,test,117,-0.0125,0.1056,-1.0602,0.4701,-0.0044
+boosting_pca,validation,45,-0.0091,0.0946,-0.4361,0.4667,-0.0055
+ridge,test,117,-0.012,0.1087,-0.9548,0.453,-0.0051
+ridge,validation,45,-0.0294,0.1076,-1.3224,0.4222,-0.0153
+ridge_pca,test,117,-0.0116,0.107,-0.9331,0.4444,-0.0047
+ridge_pca,validation,45,-0.0235,0.1086,-1.0044,0.3778,-0.0138

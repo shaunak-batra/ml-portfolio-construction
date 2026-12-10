@@ -15,3 +15,6 @@ preview/
 .venv/
 # run logs written by src/utils/logger.py
 log/
+
+# stock-level rows derived from CRSP (WRDS licence): kept local, rebuilt by step 08
+outputs/tables/hand_check_rebalance.csv

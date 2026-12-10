@@ -1,0 +1,25 @@
+block,family,a,b,months,mean_diff_x12,ci_low_x12,ci_high_x12,share_draws_below_0,p_two_sided,p_holm
+validation,boosting vs ridge,boosting,ridge,47,0.0344,-0.0005,0.0761,0.0268,0.0536,0.536
+validation,boosting vs ridge,boosting_pca,ridge_pca,47,0.0173,-0.0001,0.0416,0.0272,0.0544,0.536
+validation,PCA vs no PCA,ridge_pca,ridge,47,0.007,-0.0018,0.0188,0.0496,0.0992,0.6944
+validation,PCA vs no PCA,boosting_pca,boosting,47,-0.0101,-0.0385,0.0224,0.629,0.742,1.0
+validation,model vs universe,ridge,universe_ew,47,-0.0494,-0.0837,-0.0053,0.9884,0.0232,0.2552
+validation,model vs universe,ridge_pca,universe_ew,47,-0.0424,-0.0759,0.0082,0.943,0.114,0.6944
+validation,model vs universe,boosting,universe_ew,47,-0.015,-0.0333,0.0162,0.738,0.524,1.0
+validation,model vs universe,boosting_pca,universe_ew,47,-0.0251,-0.0536,0.0254,0.7574,0.4852,1.0
+validation,model vs momentum,ridge,momentum_12_1,47,-0.082,-0.1227,-0.0093,0.9912,0.0176,0.2112
+validation,model vs momentum,ridge_pca,momentum_12_1,47,-0.0751,-0.1174,0.0041,0.9658,0.0684,0.5472
+validation,model vs momentum,boosting,momentum_12_1,47,-0.0476,-0.0916,0.025,0.8292,0.3416,1.0
+validation,model vs momentum,boosting_pca,momentum_12_1,47,-0.0577,-0.1012,0.0218,0.8674,0.2652,1.0
+test,boosting vs ridge,boosting,ridge,119,-0.0041,-0.0281,0.0197,0.6728,0.6544,1.0
+test,boosting vs ridge,boosting_pca,ridge_pca,119,0.0062,-0.008,0.0162,0.272,0.544,1.0
+test,PCA vs no PCA,ridge_pca,ridge,119,0.0011,-0.0072,0.0082,0.4402,0.8804,1.0
+test,PCA vs no PCA,boosting_pca,boosting,119,0.0114,-0.0121,0.0303,0.183,0.366,1.0
+test,model vs universe,ridge,universe_ew,119,-0.0212,-0.0398,-0.0005,0.9766,0.0468,0.5616
+test,model vs universe,ridge_pca,universe_ew,119,-0.0202,-0.0413,0.0017,0.9644,0.0712,0.712
+test,model vs universe,boosting,universe_ew,119,-0.0253,-0.0495,0.0001,0.9744,0.0512,0.5632
+test,model vs universe,boosting_pca,universe_ew,119,-0.014,-0.0372,0.0049,0.9354,0.1292,1.0
+test,model vs momentum,ridge,momentum_12_1,119,-0.0203,-0.0672,0.0263,0.8044,0.3912,1.0
+test,model vs momentum,ridge_pca,momentum_12_1,119,-0.0192,-0.0683,0.0274,0.7914,0.4172,1.0
+test,model vs momentum,boosting,momentum_12_1,119,-0.0244,-0.0759,0.0228,0.8458,0.3084,1.0
+test,model vs momentum,boosting_pca,momentum_12_1,119,-0.013,-0.0639,0.031,0.7522,0.4956,1.0

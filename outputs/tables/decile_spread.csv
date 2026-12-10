@@ -1,0 +1,5 @@
+model,block,months,mean_top_minus_bottom_3m,nw_t
+boosting,test,117,-0.0185,-2.0734
+boosting_pca,test,117,-0.0093,-1.1904
+ridge,test,117,-0.0115,-1.8122
+ridge_pca,test,117,-0.0126,-2.1804

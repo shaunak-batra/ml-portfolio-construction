@@ -62,15 +62,14 @@ class Metrics():
         '''
         Bootstrap the difference in mean return between strategy a and b (same dates), resampling
         blocks of `block` months to keep autocorrelation.
-        Output: (observed mean difference, share of draws below zero)
+        Output: (observed mean difference, share of draws below zero, 2.5% and 97.5% percentiles of the draws)
         '''
         rng = np.random.default_rng(seed)
         d = (np.asarray(a) - np.asarray(b))
         n = len(d)
         starts_n = int(np.ceil(n / block))
-        means = np.empty(n_draws)
-        for i in range(n_draws):
-            starts = rng.integers(0, n - block + 1, starts_n)
-            sample = np.concatenate([d[s:s + block] for s in starts])[:n]
-            means[i] = sample.mean()
-        return d.mean(), (means < 0).mean()
+        offsets = np.arange(block)
+        starts = rng.integers(0, n - block + 1, (n_draws, starts_n))
+        means = d[(starts[:, :, None] + offsets).reshape(n_draws, -1)[:, :n]].mean(axis=1)
+        lo, hi = np.percentile(means, [2.5, 97.5])
+        return d.mean(), (means < 0).mean(), lo, hi

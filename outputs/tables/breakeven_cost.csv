@@ -1,0 +1,6 @@
+block,strategy,vs,gross_gap_at_0bps,turnover_per_month,breakeven_bps,note
+test,ridge,universe_ew,-0.0232,0.2908,,trails the benchmark before any cost
+test,ridge_pca,universe_ew,-0.0227,0.2601,,trails the benchmark before any cost
+test,boosting,universe_ew,-0.0283,0.299,,trails the benchmark before any cost
+test,boosting_pca,universe_ew,-0.0148,0.3331,,trails the benchmark before any cost
+test,momentum_12_1,universe_ew,0.003,0.2996,8.9294,net return equals the benchmark at this cost
