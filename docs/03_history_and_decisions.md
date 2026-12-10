@@ -287,3 +287,13 @@ Test years (Jan 2016 to Dec 2025, 119 holding months), net of 10 bps, Sharpe on 
 G5, clean rebuild: the repository was cloned into a scratch folder, `outputs/` emptied except `frozen_settings.yaml`, `data_final/` linked read-only, and `run_all.py` run from step 01 with the project `.venv` (1 min 50 s). All 9 steps passed and all 37 tables and the 4 score files came out byte-identical to the project copies.
 
 Data licence: `outputs/tables/hand_check_rebalance.csv` holds stock-level CRSP returns, so it is no longer tracked by git (it stays local and step 08 rebuilds it). An earlier commit still holds it in the history of the public repository; removing it from history needs a rewrite and force push, which is the owners' decision.
+
+## Dec 10: presentation animations (manimgl) and the two environments
+
+Decision: three short animations for the 15-minute presentation, made with manimgl (the 3b1b library, github.com/3b1b/manim), only after step 09 and the clean rebuild were done. They explain what a static chart cannot: the time order of the split and the expanding refits, how the overlapping sleeves renew a third of the money each month, and the test-year results drawn month by month.
+
+- Why manimgl and not the community fork (ManimCE): ManimCE needs pycairo, which has no Mac wheel and would need Homebrew cairo installed system-wide. manimgl installs completely from wheels; ffmpeg comes from the imageio-ffmpeg wheel inside the venv; the scenes use plain text, so no LaTeX is needed.
+- Separate environment `.venv-anim/` (`presentation/requirements-anim.txt`), so the graded pipeline's `.venv` and `requirements.txt` stay small and unchanged. Nothing is installed outside the two venvs.
+- `presentation/scenes.py` reads every number from config.yaml and outputs/tables (model_fits, backtest_returns, performance, bootstrap_tests) and takes colors and names from `src/lib/plots.Plots`, so the videos always agree with the report and the figures. Nothing in the pipeline depends on the animations.
+- Output: `outputs/animations/SplitAndRefit.mp4` (24 s), `Sleeves.mp4` (19 s), `TestResults.mp4` (25 s), 1920x1080, 30 fps.
+- `.vscode/settings.json` points VS Code (terminal and notebooks) at `.venv/bin/python`.

@@ -1,0 +1,8 @@
+# Animation environment only (.venv-anim). Not needed to reproduce any result; the pipeline uses requirements.txt.
+# Every package installs from a prebuilt wheel: no Homebrew, no LaTeX, nothing outside the venv.
+manimgl==1.7.2
+imageio-ffmpeg==0.8.2   # a static ffmpeg binary inside the venv (manimgl writes video through ffmpeg)
+setuptools<81           # manimgl 1.7.2 still imports pkg_resources
+pandas==3.1.2
+matplotlib==3.11.2      # src/lib/plots.Plots is imported for the shared colors and names
+PyYAML==6.0.4

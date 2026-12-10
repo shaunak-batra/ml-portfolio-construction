@@ -1,0 +1,14 @@
+{
+    "python.defaultInterpreterPath": "${workspaceFolder}/.venv/bin/python",
+    "python.terminal.activateEnvironment": true,
+    "jupyter.notebookFileRoot": "${fileDirname}",
+    "files.watcherExclude": {
+        "**/.venv/**": true,
+        "**/.venv-anim/**": true,
+        "**/build/**": true
+    },
+    "search.exclude": {
+        "**/.venv": true,
+        "**/.venv-anim": true
+    }
+}

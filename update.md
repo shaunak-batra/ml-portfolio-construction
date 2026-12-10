@@ -19,6 +19,7 @@ Last updated: Thursday, December 10, 2026. Read this first, then `docs/00_projec
 | Step 07: models | Validation done (Dec 10): 52 settings tuned on validation, 11 checks pass, validation scores saved, step 08 re-run with them. Frozen (tag `freeze`, Dec 10) and test years run once: all checks pass. Test net returns: universe_ew 12.4%, boosting_pca 10.5%, ridge_pca 9.8%, ridge 9.8%, boosting 9.2%. Copy before the freeze: tag `pre-freeze` |
 | Step 09: evaluation | Done (Dec 10), all 8 checks pass. Sharpe, drawdown, IR vs universe and vs ridge, cost sensitivity and break-even, rank correlation, deciles, bootstrap (Holm), 9 figures. No model beats the universe or ridge by more than noise |
 | G5 clean rebuild | Done (Dec 10): fresh clone, empty outputs, `run_all.py` from step 01 reproduces all 37 tables and 4 score files byte-identical |
+| Presentation animations | Done (Dec 10): `outputs/animations/*.mp4` (split and refits, sleeves, test results), made with manimgl in its own `.venv-anim` from `presentation/scenes.py`; every number read from `outputs/tables/` |
 | Report and 15-minute slides | Next. Report must include each member's contributions (syllabus) |
 | Deadline | Hard stop Dec 12; presentation after that |
 
@@ -52,6 +53,7 @@ data_final/              raw WRDS parquet (not in git, read-only)
 build/interim/           clean tables and features (not in git, rebuilt by the code)
 build/processed/         panel.parquet, the table the models read (not in git)
 outputs/tables, figures  every number and chart in the report comes from here
+outputs/animations       presentation videos, rendered by presentation/scenes.py (own venv: .venv-anim)
 log/                     one log file per run (not in git)
 docs/                    brief, proposal, decisions log, data audit, plan PDF
 notebooks/               for looking only, never for producing results
