@@ -1,0 +1,6 @@
+check,value,limit,passed
+Target weights sum to 1 in every month,2.2e-16,< 1e-9,True
+Most live sleeves in a month,3,3,True
+Equal-weighted universe portfolio vs CRSP EW index (monthly corr),0.9934,> 0.95,True
+"Random scores vs universe, gross (largest block difference, 20 seeds)",0.0006,< 0.005,True
+"Hand recomputation of momentum portfolio, validation (47 of 47 months)","gross 3.3e-16, turnover 2.2e-15",< 1e-9,True

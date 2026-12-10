@@ -163,7 +163,7 @@ Step 05 results: panel 121,534 rows x 37 columns (`build/processed/panel.parquet
 ## Dec 10: step 06 (leakage tests) done, tests 1 to 4 pass
 | Topic | Decision | Reason |
 |---|---|---|
-| Refit rule (code) | `src/lib/splits.refit_plan`: every validation and test date is scored by the model fitted on the January signal date of its year. `splits.train_mask`: a refit learns from every row whose `window_end` is before the fit date (any split label: expanding window). Step 07 must use these two functions. | One definition, tested in step 06 and used in step 07. |
+| Refit rule (code) | `src/lib/splits.Splits.refit_plan`: every validation and test date is scored by the model fitted on the January signal date of its year. `Splits.train_mask`: a refit learns from every row whose `window_end` is before the fit date (any split label: expanding window). Step 07 must use these two functions. | One definition, tested in step 06 and used in step 07. |
 | Validation refits | Refits in 2013 to 2015 learn from earlier validation rows whose labels have ended. Settings are still chosen only on out-of-sample predictions. | Standard walk-forward; matches "refit every January with only earlier data". |
 | Test 1 dates | Price features: 2 dates per block (quarter and three-quarter points, different from step 03's). Accounting features: every 5th signal date (60 dates). Compared with the saved feature files. | Tests the actual files the panel is built from. |
 | Test 2 | No target column among the features; largest average same-date rank correlation of any feature with the target on training rows must stay under 0.2. | A leaked target would correlate near 1; real signals are around 0.05. |
@@ -171,3 +171,27 @@ Step 05 results: panel 121,534 rows x 37 columns (`build/processed/panel.parquet
 | Test 5 | Recorded as PENDING; run in step 08 with the portfolio engine. | Needs the engine. |
 
 Step 06 results (`outputs/tables/leakage_tests.csv`): test 1 differences exactly 0 on 6 price dates (2,425 stock-dates) and 60 accounting dates (24,326 stock-dates); test 2 largest feature-target rank correlation 0.048 (earnings_yield); test 3: 162 of 162 validation and test dates scored once, 14 refits, 0 late labels, 0 overlaps (`refit_plan.csv`); test 4: rescaling identical, PCA and ridge identical. Feature-target correlations on training rows (`leakage_test2_feature_target_corr.csv`) have the signs the literature expects: value positive, size, volatility, asset growth, issuance and reversal negative. Run time 15 seconds.
+
+## Dec 10: code style aligned with the course code; step 08 (portfolio engine and backtest) done
+Style: every `src/lib/` file is now one class of `@staticmethod` helpers, as in the course code (`Plots2D`, `Plots`): `Splits`, `Standardize`, `Models`, `Metrics`, `Portfolio`. Step 03's three helpers (`span`, `running`, `wls`) are static methods of `PriceFeatures`. Callers updated; a rebuild of steps 02 to 06 gave identical files. The unused `refit_dates` helper was removed (`Splits.refit_plan` replaces it).
+
+The project description asks for fundamentals "actually public on the date you use them, not figures that were later restated". The timing part is met (report date + 1 day, exact point-in-time join, tested); the restatement part is not possible with this Compustat pull (it holds restated values). The report must say so.
+
+| Topic | Decision | Reason |
+|---|---|---|
+| Sleeves | Each month a sleeve buys the top 20% equal weight and holds it 3 months, buy and hold (weights drift). The money is split equally over the live sleeves each month (Jegadeesh and Titman 1993); fewer than 3 at the start and end of a block. | Plan section 10; standard overlapping-portfolio method. |
+| Trades and costs | Target weights of all sleeves are summed per stock and compared with the drifted holdings: turnover = sum of absolute differences (buys plus sells). Net = gross - cost x turnover. | Netting stock by stock; linear costs let step 09 apply 0, 5, 25, 50 bps and the break-even cost to the same run. |
+| Delisted stocks | Money left in a delisted stock is cash at 0% inside its sleeve, and moving it costs nothing. | Agreed Dec 6; the delisting return is already in the daily return. |
+| Blocks | Each block (train, validation, test) is run on its own, so no sleeve crosses a block boundary. | Keeps validation and test results separate. |
+| Benchmarks | `universe_ew` (all universe stocks through the same engine, main benchmark), `momentum_12_1` (top 20%), and the CRSP EW and VW indexes over the same months (no costs). | Plan section 11. |
+| Test 5 | 20 random-score portfolios per block; their mean gross return (monthly mean x 12) must be within 0.5% a year of `universe_ew`. | Random picks have no edge; this catches any bias in the engine. |
+| Hand check (G3) | A separate plain loop (dictionaries, returns compounded from daily rows) recomputes the momentum portfolio for validation; one rebalance is written stock by stock to `hand_check_rebalance.csv`. | Independent code path for the engine. |
+
+Step 08 results (`outputs/tables/backtest_summary.csv`), annual net returns:
+| Strategy | Train 2001-11 | Validation 2012-15 | Test 2016-25 |
+|---|---|---|---|
+| universe_ew | 6.0% | 13.6% | 12.4% |
+| momentum_12_1 | 4.2% | 17.3% | 12.4% |
+| CRSP EW index | 6.2% | 14.5% | 13.1% |
+| CRSP VW index | 1.2% | 14.4% | 15.6% |
+Turnover per month: universe 5%, momentum 30%, random 55%. Random vs universe gross difference at most 0.06% a year (test 5 PASS). Universe portfolio vs CRSP EW index: monthly correlation 0.993. Hand recomputation: differences 3e-16 (returns) and 2e-15 (turnover) over 47 of 47 months. All 5 checks pass. Run time 3 seconds.

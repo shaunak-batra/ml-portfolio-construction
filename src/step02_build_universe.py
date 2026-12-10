@@ -35,7 +35,7 @@ import numpy as np
 import pandas as pd
 
 from src.common import INTERIM, TABLES, clean_name, load, load_config, save
-from src.lib.splits import block_masks
+from src.lib.splits import Splits
 from src.utils.logger import Logger, Color
 
 
@@ -79,7 +79,7 @@ class UniverseBuilder():
         cal = cal[cal['signal_date'] >= pd.Timestamp(self.cfg['dates']['first_signal'])].reset_index(drop=True)
 
         cal['block'] = 'gap'
-        for name, mask in block_masks(cal['signal_date'], self.cfg).items():
+        for name, mask in Splits.block_masks(cal['signal_date'], self.cfg).items():
             cal.loc[mask.values, 'block'] = name
         cal['month'] = cal['month'].astype(str)
 

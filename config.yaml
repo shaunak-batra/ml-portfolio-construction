@@ -81,6 +81,8 @@ checks:
   members_per_day: [495, 510]   # S&P 500 membership count on every day
   min_index_corr: 0.999         # our equal- and value-weighted returns vs the CRSP index files
   universe_per_month: [370, 450]  # eligible stocks on every signal date (step 02)
+  random_vs_universe_max_diff: 0.005   # test 5: |random mean - universe| in annual return (gross)
+  universe_vs_crsp_ew_min_corr: 0.95   # our equal-weighted universe portfolio vs the CRSP EW index, monthly
 
 dates:
   first_signal: "2001-01-01"
@@ -149,6 +151,7 @@ portfolio:
   cost_sensitivity_bps: [0, 5, 25, 50]
   delisting_return: -0.30      # used when CRSP delisting return is missing (Shumway 1997)
   cash_after_delisting: 0.0    # money from a delisted stock earns 0 until the next rebalance
+  random_seeds: 20             # leakage test 5: number of random-score portfolios
 
 evaluation:
   benchmarks: [equal_weight_universe, sp500_index, momentum_12_1_top20]

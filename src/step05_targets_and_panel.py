@@ -29,7 +29,7 @@ Clipping (agreed Dec 6: per date)
     correlation, R squared, portfolios) uses the unclipped y_demeaned or y_raw.
 
 Scaling
-    src/lib/standardize.rank_scale ranks each feature among the stocks of the same date. It uses no other
+    src/lib/standardize.Standardize.rank_scale ranks each feature among the stocks of the same date. It uses no other
     date, so it cannot leak across the split. Industry dummies are added unscaled; Money (FF12 group 11)
     is left out because the financial filter leaves it empty.
 """
@@ -37,7 +37,7 @@ import numpy as np
 import pandas as pd
 
 from src.common import INTERIM, PROCESSED, TABLES, clean_name, load, load_config, save
-from src.lib.standardize import rank_scale
+from src.lib.standardize import Standardize
 from src.utils.logger import Logger, Color
 
 
@@ -106,7 +106,7 @@ class PanelBuilder():
 
     def scale_features(self):
         '''Rank-scale the 19 features per date and add the industry dummies.'''
-        self.panel = rank_scale(self.panel, self.features, date_col='date')
+        self.panel = Standardize.rank_scale(self.panel, self.features, date_col='date')
         self.dummies = []
         for code, name, _ in self.cfg['universe']['ff12']:
             if code == 11:                      # Money: always empty after the financial filter

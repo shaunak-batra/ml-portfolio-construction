@@ -8,4 +8,4 @@ test,detail,value,limit,status
 3,training rows on a date the same model scores,0,0,PASS
 4,a date rank-scaled on its own equals the panel (3 dates),0.0e+00,0,PASS
 4,"PCA axes and ridge coefficients unchanged when non-training rows are random (fit 2025-01-30, 115,457 training rows)",identical,identical,PASS
-5,random scores earn about the equal-weighted universe return minus costs,not run,run in step 08,PENDING
+5,random scores (20 seeds) earn the universe return before costs; largest block difference in annual gross return,0.0006,< 0.005,PASS

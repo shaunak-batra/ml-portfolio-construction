@@ -14,8 +14,9 @@ Last updated: Thursday, December 10, 2026. Read this first, then `docs/00_projec
 | Step 03: price features | Done (Dec 10), all 8 checks pass. 121,534 rows; truncated-history test exact; missing: beta 1.5%, resid_mom 0.7%, others 0% |
 | Step 04: fundamental features | Done (Dec 10), all 9 checks pass. 99.7% of rows linked; truncated-history test exact on all 300 dates; missing at most 5.4% (accruals) |
 | Step 05: target and panel | Done (Dec 10), all 9 checks pass. `build/processed/panel.parquet` 121,534 rows; models fit on `y_fit`, evaluate on `y_demeaned` / `y_raw` |
-| Step 06: leakage tests | Done (Dec 10): tests 1 to 4 pass, test 5 pending until step 08. Refit rule in `src/lib/splits.refit_plan` and `train_mask` (step 07 must use them) |
-| Steps 07 to 09 | Class skeletons with a checklist at the top of each file. Next up: step 08 engine (test 5), then step 07 models |
+| Step 06: leakage tests | Done (Dec 10): tests 1 to 4 pass, test 5 pending until step 08. Refit rule in `src/lib/splits.Splits.refit_plan` and `train_mask` (step 07 must use them) |
+| Step 08: portfolio engine and backtest | Done (Dec 10): 5 checks pass, leakage test 5 passes, hand recomputation exact. Benchmarks run on all blocks; models are added automatically once step 07 writes `outputs/predictions/scores_<model>.parquet` |
+| Steps 07 and 09 | Class skeletons. Next up: step 07 (models), then re-run step 08, then step 09 |
 | Deadline | Hard stop Dec 12; presentation after that |
 
 ## 2. Getting set up (once)
@@ -145,13 +146,13 @@ Every step file has its inputs, outputs and checklist in its top docstring. Shor
 
 **Step 04, 8 fundamental features** (teammate). DONE Dec 10: `build/interim/features_fund.parquet` [date, permno, 8 features], unscaled, universe rows only. Timing rules in the step 04 docstring. Join `clean_compustat_q` to stocks with `clean_ccm_link` (best `prim_rank` valid on the date). Use a quarter only on or after its `available_date`. book_to_market (`ceqq` / market cap), earnings_yield and sales_to_price (last four quarters of `ibq` and `saleq` / market cap), gross_profitability ((`revtq` - `cogsq`) last four quarters / `atq`), roe (`ibq` / previous `ceqq`), accruals, asset_growth (`atq` vs four quarters ago), net_share_issuance (log change of split-adjusted `cshoq`, use `ajexq`). Do not use deferred taxes.
 
-**Step 05, target and panel** (Shaunak). DONE Dec 10: panel columns date, permno, trade_date, window_end, split, y_raw, y_demeaned, y_fit (fitting target only), 19 scaled features, 11 `ind_` dummies. 3-month compounded return after the trade day minus the average member; `y_fit` is clipped per date and used only for fitting. Rank-scale the 19 features with `src/lib/standardize.rank_scale`. Label train, validation, test with `src/lib/splits.block_masks`. Industry dummies added unscaled.
+**Step 05, target and panel** (Shaunak). DONE Dec 10: panel columns date, permno, trade_date, window_end, split, y_raw, y_demeaned, y_fit (fitting target only), 19 scaled features, 11 `ind_` dummies. 3-month compounded return after the trade day minus the average member; `y_fit` is clipped per date and used only for fitting. Rank-scale the 19 features with `src/lib/standardize.Standardize.rank_scale`. Label train, validation, test with `src/lib/splits.Splits.block_masks`. Industry dummies added unscaled.
 
 **Step 06, five leakage tests** (Shaunak tests 1 to 4, teammate test 5). Must pass before any model is run.
 
-**Step 07, models** (Shaunak ridge and PCA, teammate boosting). Tune on validation only; best mean monthly rank correlation wins, tie goes to the simpler setting. Refit every January using only rows whose label has ended. Uses `src/lib/models.make_model`.
+**Step 07, models** (Shaunak ridge and PCA, teammate boosting). Tune on validation only; best mean monthly rank correlation wins, tie goes to the simpler setting. Refit every January using only rows whose label has ended. Uses `src/lib/models.Models.make_model`.
 
-**Step 08, portfolio engine and backtest** (teammate). Top 20%, equal weight, three overlapping 3-month sleeves, net trades, 10 bps on traded dollars (also 0, 5, 25, 50 and break-even). Four TODO functions in `src/lib/portfolio.py`. Benchmarks: equal-weighted members, value-weighted index, 12-1 momentum top 20%.
+**Step 08, portfolio engine and backtest** (teammate). Top 20%, equal weight, three overlapping 3-month sleeves, net trades, 10 bps on traded dollars (also 0, 5, 25, 50 and break-even). DONE Dec 10: engine in `src/lib/portfolio.Portfolio`; outputs `backtest_returns.csv`, `backtest_summary.csv`, `random_score_test.csv`, `hand_check_rebalance.csv`. Benchmarks: equal-weighted members, value-weighted index, 12-1 momentum top 20%.
 
 **Step 09, evaluation** (teammate metrics, both figures). Return, volatility, Sharpe, drawdown, information ratio, turnover, rank correlation with Newey-West t-stat, bootstrap tests, all figures. Helpers already in `src/lib/metrics.py`.
 

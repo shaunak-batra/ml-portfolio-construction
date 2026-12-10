@@ -41,48 +41,6 @@ from src.common import INTERIM, TABLES, clean_name, load, load_config, save
 from src.utils.logger import Logger, Color
 
 
-def span(cum, a, b):
-    '''
-    Input:
-    cum (array T+1 x S) - running sum with a leading zero row, cum[k] = sum of rows 0..k-1
-    a, b (int) - first and last day of the window, both included
-
-    Output: array S, the sum over days a..b (NaN when the window starts before the first day)
-    '''
-    if a < 0:
-        return np.full(cum.shape[1:], np.nan)
-    return cum[b + 1] - cum[a]
-
-
-def running(x):
-    '''Running sum with a leading zero row, so that span() can take any window in one subtraction.'''
-    out = np.zeros((x.shape[0] + 1,) + x.shape[1:])
-    np.cumsum(x, axis=0, out=out[1:])
-    return out
-
-
-def wls(X, Y, W, min_n):
-    '''
-    Least squares for every stock at once, each stock using only its own valid rows.
-    Input:
-    X (array B x K) - regressors, the same for every stock (constant and factors)
-    Y (array B x S) - one column per stock
-    W (bool array B x S) - True where the stock has data
-    min_n (int) - fewer valid rows than this gives NaN
-
-    Output: coefficients (S x K), residuals (B x S, 0 where W is False), valid row count (S)
-    '''
-    w = W.astype(float)
-    y = np.where(W, Y, 0.0)
-    xtx = np.einsum('bk,bs,bl->skl', X, w, X)
-    xty = np.einsum('bk,bs->sk', X, w * y)
-    coef = (np.linalg.pinv(xtx) @ xty[..., None])[..., 0]
-    resid = (y - X @ coef.T) * w
-    n = w.sum(axis=0)
-    coef[n < min_n] = np.nan
-    return coef, resid, n
-
-
 class PriceFeatures():
     log:        Logger          = Logger().log
     cfg:        dict            = None      # config.yaml
@@ -93,6 +51,50 @@ class PriceFeatures():
     permnos:    np.ndarray      = None      # all stocks, the matrix columns
     mats:       dict            = None      # running sums of the daily matrices and the factors
     features:   pd.DataFrame    = None      # the output table
+
+    @staticmethod
+    def span(cum, a, b):
+        '''
+        Input:
+        cum (array T+1 x S) - running sum with a leading zero row, cum[k] = sum of rows 0..k-1
+        a, b (int) - first and last day of the window, both included
+
+        Output: array S, the sum over days a..b (NaN when the window starts before the first day)
+        '''
+        if a < 0:
+            return np.full(cum.shape[1:], np.nan)
+        return cum[b + 1] - cum[a]
+
+
+    @staticmethod
+    def running(x):
+        '''Running sum with a leading zero row, so that span() can take any window in one subtraction.'''
+        out = np.zeros((x.shape[0] + 1,) + x.shape[1:])
+        np.cumsum(x, axis=0, out=out[1:])
+        return out
+
+
+    @staticmethod
+    def wls(X, Y, W, min_n):
+        '''
+        Least squares for every stock at once, each stock using only its own valid rows.
+        Input:
+        X (array B x K) - regressors, the same for every stock (constant and factors)
+        Y (array B x S) - one column per stock
+        W (bool array B x S) - True where the stock has data
+        min_n (int) - fewer valid rows than this gives NaN
+
+        Output: coefficients (S x K), residuals (B x S, 0 where W is False), valid row count (S)
+        '''
+        w = W.astype(float)
+        y = np.where(W, Y, 0.0)
+        xtx = np.einsum('bk,bs,bl->skl', X, w, X)
+        xty = np.einsum('bk,bs->sk', X, w * y)
+        coef = (np.linalg.pinv(xtx) @ xty[..., None])[..., 0]
+        resid = (y - X @ coef.T) * w
+        n = w.sum(axis=0)
+        coef[n < min_n] = np.nan
+        return coef, resid, n
 
     def __init__(self):
         self.cfg = load_config()
@@ -137,15 +139,15 @@ class PriceFeatures():
         turn_ok = np.isfinite(turn)
 
         ff = self.ff.set_index('date').reindex(self.days)
-        n_ret = running(ok.astype(float))
+        n_ret = self.running(ok.astype(float))
         self.mats = {
-            'lr': running(lr), 'n_ret': n_ret,
-            'tri': running(np.where(ok, np.exp(cum_lr), 0.0)), 'n_tri': n_ret,
-            'turn': running(np.where(turn_ok, turn, 0.0)), 'n_turn': running(turn_ok.astype(float)),
+            'lr': self.running(lr), 'n_ret': n_ret,
+            'tri': self.running(np.where(ok, np.exp(cum_lr), 0.0)), 'n_tri': n_ret,
+            'turn': self.running(np.where(turn_ok, turn, 0.0)), 'n_turn': self.running(turn_ok.astype(float)),
             'ret': ret,
-            'rf': running(np.log1p(ff['rf'].to_numpy())),
-            'mkt': running(np.log1p((ff['mktrf'] + ff['rf']).to_numpy())),
-            'smb': running(ff['smb'].to_numpy()), 'hml': running(ff['hml'].to_numpy()),
+            'rf': self.running(np.log1p(ff['rf'].to_numpy())),
+            'mkt': self.running(np.log1p((ff['mktrf'] + ff['rf']).to_numpy())),
+            'smb': self.running(ff['smb'].to_numpy()), 'hml': self.running(ff['hml'].to_numpy()),
             'ff_daily': ff[['mktrf', 'smb', 'hml', 'rf']].to_numpy(),
         }
 
@@ -182,12 +184,12 @@ class PriceFeatures():
 
         def comp(a, b, need):
             '''Compound return over days a..b, NaN if too few days have a return.'''
-            r = np.expm1(span(mt['lr'], a, b))
-            return np.where(span(mt['n_ret'], a, b) >= need, r, np.nan)
+            r = np.expm1(self.span(mt['lr'], a, b))
+            return np.where(self.span(mt['n_ret'], a, b) >= need, r, np.nan)
 
         def mean(key, a, b):
-            n = span(mt['n_' + key], a, b)
-            return np.where(n >= self.need(b - a + 1), span(mt[key], a, b) / np.where(n > 0, n, 1), np.nan)
+            n = self.span(mt['n_' + key], a, b)
+            return np.where(n >= self.need(b - a + 1), self.span(mt[key], a, b) / np.where(n > 0, n, 1), np.nan)
 
         f = {'permno': self.permnos}
         y = w['year']
@@ -205,13 +207,13 @@ class PriceFeatures():
 
         b = self.blocks(t, w['beta_months'])
         X = np.column_stack([np.ones(w['beta_months']), b['mkt'] - b['rf']])
-        coef, _, _ = wls(X, b['ret'] - b['rf'][:, None], b['valid'], self.cfg['features']['beta_min_months'])
+        coef, _, _ = self.wls(X, b['ret'] - b['rf'][:, None], b['valid'], self.cfg['features']['beta_min_months'])
         f['beta_60m'] = coef[:, 1]
 
         k = w['resid_months']
         b = self.blocks(t, k)
         X = np.column_stack([np.ones(k), b['mkt'] - b['rf'], b['smb'], b['hml']])
-        coef, e, _ = wls(X, b['ret'] - b['rf'][:, None], b['valid'], w['resid_min_months'])
+        coef, e, _ = self.wls(X, b['ret'] - b['rf'][:, None], b['valid'], w['resid_min_months'])
         e_mom = e[1:12]                                         # months 2 to 12 (skip the latest month)
         full = b['valid'][1:12].all(axis=0) & ~np.isnan(coef[:, 0])
         f['resid_mom'] = np.where(full, e_mom.sum(0) / e_mom.std(axis=0, ddof=1), np.nan)
@@ -221,7 +223,7 @@ class PriceFeatures():
         fd = mt['ff_daily'][a:t + 1]
         Y = mt['ret'][a:t + 1] - fd[:, 3:4]
         X = np.column_stack([np.ones(m), fd[:, 0], fd[:, 1], fd[:, 2]])
-        coef, e, n = wls(X, Y, ~np.isnan(Y), self.need(m))
+        coef, e, n = self.wls(X, Y, ~np.isnan(Y), self.need(m))
         f['idio_vol'] = np.where(np.isnan(coef[:, 0]), np.nan, np.sqrt((e ** 2).sum(0) / np.maximum(n - X.shape[1], 1)))
         return pd.DataFrame(f)
 

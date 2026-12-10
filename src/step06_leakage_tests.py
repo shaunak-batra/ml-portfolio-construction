@@ -17,7 +17,7 @@ The five tests (docs/02_final_proposal.md, section 13)
        target: the average same-date rank correlation of every feature with the target on training rows
        must be far from 1 (real signals are around 0.05; a leaked target would be near 1).
     3. No training label ends after the fit date. For every January refit, the rows the model may learn
-       from (src/lib/splits.train_mask) all have window_end before the fit date, and none of the dates it
+       from (src/lib/splits.Splits.train_mask) all have window_end before the fit date, and none of the dates it
        scores is among them. Every validation and test date is scored exactly once.
     4. Scaling and PCA use training rows only. Rank scaling uses only the stocks of the same date, so
        a date rescaled on its own must equal the panel. For PCA: fit ridge + PCA on the training rows of
@@ -29,9 +29,9 @@ import numpy as np
 import pandas as pd
 
 from src.common import INTERIM, PROCESSED, TABLES, load, load_config
-from src.lib.models import make_model
-from src.lib.splits import refit_plan, train_mask
-from src.lib.standardize import rank_scale
+from src.lib.models import Models
+from src.lib.splits import Splits
+from src.lib.standardize import Standardize
 from src.step03_price_features import PriceFeatures
 from src.step04_fundamental_features import FundamentalFeatures
 from src.utils.logger import Logger, Color
@@ -138,7 +138,7 @@ class LeakageTests():
 
     def test_label_timing(self):
         '''Every refit learns only from rows whose label ended before the fit date.'''
-        plan = refit_plan(self.calendar, self.cfg)
+        plan = Splits.refit_plan(self.calendar, self.cfg)
         scored = plan['score_date'].value_counts()
         n_val_test = int(self.calendar['block'].isin(['validation', 'test']).sum())
         ok = len(scored) == n_val_test and (scored == 1).all() and plan['fit_date'].notna().all()
@@ -147,7 +147,7 @@ class LeakageTests():
 
         late, overlap, rows = 0, 0, []
         for fit_date, g in plan.groupby('fit_date'):
-            m = train_mask(self.panel, fit_date)
+            m = Splits.train_mask(self.panel, fit_date)
             late += int((self.panel.loc[m, 'window_end'] >= fit_date).sum())
             overlap += int(self.panel.loc[m, 'date'].isin(g['score_date']).sum())
             rows.append({'fit_date': fit_date.date(), 'train_rows': int(m.sum()),
@@ -165,23 +165,23 @@ class LeakageTests():
         raw = load(INTERIM, 'features_price.parquet').merge(load(INTERIM, 'features_fund.parquet'), on=['date', 'permno'])
         worst = 0.0
         for d in self.block_dates([0.5]):
-            alone = rank_scale(raw[raw['date'] == d], self.features).sort_values('permno')
+            alone = Standardize.rank_scale(raw[raw['date'] == d], self.features).sort_values('permno')
             panel = self.panel[self.panel['date'] == d].sort_values('permno')
             worst = max(worst, np.abs(alone[self.features].to_numpy() - panel[self.features].to_numpy()).max())
         self.add(4, 'a date rank-scaled on its own equals the panel (3 dates)', f'{worst:.1e}', '0',
                  'PASS' if worst == 0 else 'FAIL')
 
-        fit_date = refit_plan(self.calendar, self.cfg)['fit_date'].max()
+        fit_date = Splits.refit_plan(self.calendar, self.cfg)['fit_date'].max()
         rng = np.random.default_rng(self.cfg['project']['seed'])
         noisy = self.panel.copy()
-        m = train_mask(self.panel, fit_date)
+        m = Splits.train_mask(self.panel, fit_date)
         noisy.loc[~m, self.features] = rng.uniform(-0.5, 0.5, size=((~m).sum(), len(self.features)))
         noisy.loc[~m, 'y_fit'] = rng.normal(size=(~m).sum())
 
         fitted = []
         for p in [self.panel, noisy]:
-            rows = train_mask(p, fit_date)
-            model = make_model('ridge', self.features, self.dummies, use_pca=True, pca_variance=0.9,
+            rows = Splits.train_mask(p, fit_date)
+            model = Models.make_model('ridge', self.features, self.dummies, use_pca=True, pca_variance=0.9,
                                params={'alpha': 1.0}, seed=self.cfg['project']['seed'])
             model.fit(p.loc[rows, self.features + self.dummies], p.loc[rows, 'y_fit'])
             fitted.append((model.named_steps['pre'].named_transformers_['num'].components_, model.named_steps['est'].coef_))
