@@ -12,7 +12,8 @@ Last updated: Thursday, December 10, 2026. Read this first, then `docs/00_projec
 | Open questions | All settled Dec 6 with the suggested answers, now settings in `config.yaml` (log: `docs/03_history_and_decisions.md`) |
 | Step 02: universe and calendar | Done (Dec 6), all 10 checks pass. 300 signals (train 129, validation 45, test 117); universe 381 to 420 stocks, mean 405 |
 | Step 03: price features | Done (Dec 10), all 8 checks pass. 121,534 rows; truncated-history test exact; missing: beta 1.5%, resid_mom 0.7%, others 0% |
-| Steps 04 to 09 | Class skeletons with a checklist at the top of each file. Next up: step 04 (fundamentals), then step 05 |
+| Step 04: fundamental features | Done (Dec 10), all 9 checks pass. 99.7% of rows linked; truncated-history test exact on all 300 dates; missing at most 5.4% (accruals) |
+| Steps 05 to 09 | Class skeletons with a checklist at the top of each file. Next up: step 05 (target and panel) |
 | Deadline | Hard stop Dec 12; presentation after that |
 
 ## 2. Getting set up (once)
@@ -140,7 +141,7 @@ Every step file has its inputs, outputs and checklist in its top docstring. Shor
 
 **Step 03, 11 price features** (Shaunak). DONE Dec 10: `build/interim/features_price.parquet` [date, permno, 11 features], unscaled, universe rows only. Definitions in the step 03 docstring. Build a return index per stock from `ret` (prices are not split adjusted). mom_12_1, reversal_1m, resid_mom, industry_mom, ma_ratio_50_200, beta_60m, idio_vol, vol_12m, turnover, abnormal_turnover, size. Only data up to the signal-day close.
 
-**Step 04, 8 fundamental features** (teammate). Join `clean_compustat_q` to stocks with `clean_ccm_link` (best `prim_rank` valid on the date). Use a quarter only on or after its `available_date`. book_to_market (`ceqq` / market cap), earnings_yield and sales_to_price (last four quarters of `ibq` and `saleq` / market cap), gross_profitability ((`revtq` - `cogsq`) last four quarters / `atq`), roe (`ibq` / previous `ceqq`), accruals, asset_growth (`atq` vs four quarters ago), net_share_issuance (log change of split-adjusted `cshoq`, use `ajexq`). Do not use deferred taxes.
+**Step 04, 8 fundamental features** (teammate). DONE Dec 10: `build/interim/features_fund.parquet` [date, permno, 8 features], unscaled, universe rows only. Timing rules in the step 04 docstring. Join `clean_compustat_q` to stocks with `clean_ccm_link` (best `prim_rank` valid on the date). Use a quarter only on or after its `available_date`. book_to_market (`ceqq` / market cap), earnings_yield and sales_to_price (last four quarters of `ibq` and `saleq` / market cap), gross_profitability ((`revtq` - `cogsq`) last four quarters / `atq`), roe (`ibq` / previous `ceqq`), accruals, asset_growth (`atq` vs four quarters ago), net_share_issuance (log change of split-adjusted `cshoq`, use `ajexq`). Do not use deferred taxes.
 
 **Step 05, target and panel** (Shaunak). 3-month compounded return after the trade day minus the average member, clipped for training rows only. Rank-scale the 19 features with `src/lib/standardize.rank_scale`. Label train, validation, test with `src/lib/splits.block_masks`. Industry dummies added unscaled.
 

@@ -135,3 +135,16 @@ Step 02 results: 300 monthly signals (Jan 2001 to Dec 2025): train 129, validati
 | industry_mom | Equal-weighted 126-day return of universe stocks in the same FF12 industry, the stock included. | Agreed Dec 6. |
 
 Step 03 results: 121,534 rows (every universe stock on every signal date). Missing: beta_60m 1.5%, resid_mom 0.7%, every other feature 0%. Average beta per date 0.77 to 1.15 (overall 1.00). All 8 checks pass (`outputs/tables/step03_checks.csv`), including the truncated-history test on one date per block (difference exactly 0) and a hand recomputation from the daily rows (difference 3e-15). Run time 10 seconds, peak memory 4 GB.
+
+## Dec 10: step 04 (fundamental features) done
+| Topic | Decision | Reason |
+|---|---|---|
+| When a quarter is usable | From the latest `available_date` among all quarters a feature reads (up to 4 back). On each signal date a stock takes the newest fiscal quarter public by then; two quarters public the same day: the newer one. | A feature is exactly what an investor could compute that day. |
+| Late filings | 236 quarters (0.2%) were published before an earlier quarter. For those firms the features are recomputed on each signal date from only the quarters public then. | The one-pass method is exact only when filings come in fiscal order. Found by the truncated-history test. |
+| Stale data | Accounting data usable more than 12 months before the signal date counts as missing (`features.fund_max_age_months`). | Avoids carrying dead numbers forward. |
+| Market cap for ratios | Firm market cap: sum of all share classes (permco) at the signal-day close. | Compustat amounts cover the whole firm (matters for the 5 two-class companies). |
+| TTM sums | Four consecutive fiscal quarters, checked by fiscal dates. | A fiscal-year change cannot double count a quarter. |
+| Signs | book equity <= 0 and previous book equity <= 0 (roe) are missing; missing dlcq counts as 0 in accruals. | Fama-French convention; short-term debt is usually blank when zero. |
+| Known limit | Compustat values are the latest restated numbers, not the first-reported ones. | No point-in-time Compustat in the pull; state it in the report. |
+
+Step 04 results: 121,534 rows, 99.7% of universe rows linked. Missing: accruals 5.4%, roe 4.1%, book_to_market 4.0%, others under 2%. Medians: book_to_market 0.32, earnings_yield 0.046, sales_to_price 0.53, gross_profitability 0.28. All 9 checks pass (`outputs/tables/step04_checks.csv`); the truncated-history test was run once on all 300 signal dates with 0 differences, and runs on every 10th date in the pipeline. Run time 6 seconds.

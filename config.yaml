@@ -123,6 +123,7 @@ features:
     resid_months: 36           # resid_mom regression window
     resid_min_months: 24
   min_obs_frac: 0.8            # a window needs at least 80% of its days (or months) with data
+  fund_max_age_months: 12      # accounting data older than this (by the date it became usable) is treated as missing
   industry_mom_include_self: true   # Moskowitz and Grinblatt (1999) definition
   scaling: rank_uniform        # rank per date, rescale to -0.5..+0.5, missing = 0
 

@@ -1,0 +1,10 @@
+check,value,limit,passed
+Rows equal universe rows,121534,121534,True
+"Duplicate (date, permno)",0,0,True
+Universe rows with a valid link,0.9971,>= 0.98,True
+Quarters used before they were public,0,0,True
+Infinite values,0,0,True
+Largest missing share of any feature,0.0542,<= 0.15,True
+Median book_to_market,0.317,0.2 to 0.8,True
+Median earnings_yield,0.046,0.02 to 0.10,True
+Truncated history equals full history (max abs diff),0.00e+00,< 1e-9 on 30 dates,True
