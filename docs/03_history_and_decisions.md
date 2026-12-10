@@ -99,3 +99,39 @@ Decisions taken while writing step 01 (all settings are in `config.yaml` under `
 | CCM link | Keep LC/LU links of every priority, ranked P, C, J, N (`prim_rank`); step 04 picks the best valid link on each date. | Keeping only P/C would lose 6 stocks. |
 | Currency | US dollar Compustat quarters and I/B/E/S estimates only. | Market cap is in dollars. Drops 5 quarters from 1994 to 1995. |
 | Check results | Equal-weighted members vs CRSP EW index: corr 0.999996 (11.42% vs 11.45% a year). Value-weighted with previous-day cap vs CRSP VW: corr 1.0 (10.4% both). 498 to 508 members a day. | Proves the membership table and the returns line up. |
+
+## Dec 6: open questions settled, step 02 (universe and calendar) done
+All suggested answers from `update.md` were agreed. Each is a setting in `config.yaml`.
+| Topic | Decision | Setting |
+|---|---|---|
+| Late report dates | Keep rdq when it is more than 180 days late (no look-ahead) | `cleaning.late_rdq_rule: rdq` |
+| Target demeaning | Equal-weighted average of the step 02 universe on that date | `target.demean_universe: eligible` |
+| Target clipping | 1st/99th percentile per signal date, training rows only | `target.winsorize_by: date` |
+| Refits | Every January from 2012, expanding window, only rows whose label has ended | `dates.first_refit`, `dates.refit_window` |
+| industry_mom | Includes the stock itself (Moskowitz and Grinblatt 1999) | `features.industry_mom_include_self` |
+| beta_60m | At least 36 monthly returns | `features.beta_min_months: 36` |
+| FF12 group 11 (Money) | Always empty after the financial filter: 11 dummies in practice | `universe.ff12` |
+| Cash after a delisting | Earns 0 until the next rebalance | `portfolio.cash_after_delisting: 0.0` |
+| Sharpe ratio | On excess return over the Fama-French risk-free rate | `evaluation.sharpe: excess_rf` |
+| Break-even cost | Cost at which net return equals the equal-weighted universe | `evaluation.breakeven_vs` |
+
+Decisions taken while writing step 02:
+| Topic | Decision | Reason |
+|---|---|---|
+| SIC code | The SIC valid on the signal date, from the CRSP security history. The membership table's SIC is today's code for every past day (it differs on about a third of member-days). | Point in time: firms change industry (e.g. permno 10225 was tobacco, SIC 2111, in 1996). |
+| History rule | First non-missing daily return at least 12 months before the signal date. | Simple and checkable; gaps after that are handled by each feature's own minimum. |
+| Universe check range | 370 to 450 stocks per signal date. | Observed 381 to 420; the low (Feb 2003) is the bear-market bottom, when many members traded under $5. |
+
+Step 02 results: 300 monthly signals (Jan 2001 to Dec 2025): train 129, validation 45, test 117. Universe averages 405 stocks (381 to 420), 858 distinct stocks overall. Members dropped per month on average: about 90 financials, 0 non-common, 0 to 18 under $5 (peaks 2002 to 2003 and 2009), 1 to 6 short history. All 10 checks pass (`outputs/tables/step02_checks.csv`); audit in `outputs/tables/data_audit.csv`.
+
+## Dec 10: step 03 (price features) done
+| Topic | Decision | Reason |
+|---|---|---|
+| Monthly returns | A "month" is a block of 21 trading days ending on the signal day (`features.windows.month`). Used for vol_12m, beta_60m and resid_mom. | Monthly returns then end exactly on the signal day and never wait for the calendar month to close. |
+| Prices | All price features use the return index built from `ret`, never the raw price. | CRSP prices are not split adjusted. |
+| Missing data | A window counts only if at least 80% of its days (or months) have data (`features.min_obs_frac`). | Avoids features from a handful of days. |
+| resid_mom | 3-factor regression on 36 monthly excess returns (at least 24), sum of residuals over months 2 to 12 divided by their standard deviation (Blitz, Huij and Martens 2011). | Plan definition; months 2 to 12 must all have data. |
+| idio_vol | Residual standard deviation of a daily 3-factor regression over the last 21 days (at least 17 days). | Plan definition. |
+| industry_mom | Equal-weighted 126-day return of universe stocks in the same FF12 industry, the stock included. | Agreed Dec 6. |
+
+Step 03 results: 121,534 rows (every universe stock on every signal date). Missing: beta_60m 1.5%, resid_mom 0.7%, every other feature 0%. Average beta per date 0.77 to 1.15 (overall 1.00). All 8 checks pass (`outputs/tables/step03_checks.csv`), including the truncated-history test on one date per block (difference exactly 0) and a hand recomputation from the daily rows (difference 3e-15). Run time 10 seconds, peak memory 4 GB.

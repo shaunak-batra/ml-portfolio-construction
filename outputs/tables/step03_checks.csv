@@ -1,0 +1,9 @@
+check,value,limit,passed
+Rows equal universe rows,121534,121534,True
+"Duplicate (date, permno)",0,0,True
+Infinite values,0,0,True
+Largest missing share of any feature,0.0154,<= 0.05,True
+Average beta per date (min to max),0.77 to 1.15,0.7 to 1.4,True
+Rank correlation mom_12_1 vs resid_mom,0.54,> 0.3,True
+Hand recomputation from daily rows (max abs diff),2.91e-15,< 1e-9,True
+Truncated history equals full history (max abs diff),0.00e+00,"< 1e-9 on 2006-05-30, 2013-11-27, 2020-11-27",True

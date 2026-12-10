@@ -1,0 +1,11 @@
+check,value,limit,passed
+Universe size per signal date (min to max),381 to 420,370 to 450,True
+"Duplicate (date, permno) in universe",0,0,True
+Financial firms in universe,0,0,True
+Universe stocks with no signal-date price,0,0,True
+Members with no security-history row on the date,0,0,True
+"Signal day before trade day, same month",0,0,True
+Signals in a block with no window_end,0,0,True
+Test signals,117,117,True
+Last train label ends before first validation signal,2011-12-30 < 2012-01-30,earlier,True
+Last validation label ends before first test signal,2015-12-31 < 2016-01-28,earlier,True

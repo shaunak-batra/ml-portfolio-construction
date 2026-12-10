@@ -10,6 +10,24 @@ universe:
   min_price: 5                 # dollars, on the signal day
   min_history_months: 12       # months of return history required
   top1000_rank_by: market_cap  # only used when name = top1000
+  # SIC code on the signal date comes from the CRSP security history (point in time). The SIC in the
+  # membership table is today's code for every past day, so it is only a fallback.
+  # Fama-French 12 industries (Ken French data library, "Siccodes12"). Any SIC not listed is 12 Other.
+  ff12:
+    - [1,  NoDur, [[100, 999], [2000, 2399], [2700, 2749], [2770, 2799], [3100, 3199], [3940, 3989]]]
+    - [2,  Durbl, [[2500, 2519], [2590, 2599], [3630, 3659], [3710, 3711], [3714, 3714], [3716, 3716],
+                   [3750, 3751], [3792, 3792], [3900, 3939], [3990, 3999]]]
+    - [3,  Manuf, [[2520, 2589], [2600, 2699], [2750, 2769], [3000, 3099], [3200, 3569], [3580, 3629],
+                   [3700, 3709], [3712, 3713], [3715, 3715], [3717, 3749], [3752, 3791], [3793, 3799],
+                   [3830, 3839], [3860, 3899]]]
+    - [4,  Enrgy, [[1200, 1399], [2900, 2999]]]
+    - [5,  Chems, [[2800, 2829], [2840, 2899]]]
+    - [6,  BusEq, [[3570, 3579], [3660, 3692], [3694, 3699], [3810, 3829], [7370, 7379]]]
+    - [7,  Telcm, [[4800, 4899]]]
+    - [8,  Utils, [[4900, 4949]]]
+    - [9,  Shops, [[5000, 5999], [7200, 7299], [7600, 7699]]]
+    - [10, Hlth,  [[2830, 2839], [3693, 3693], [3840, 3859], [8000, 8099]]]
+    - [11, Money, [[6000, 6999]]]   # always empty after dropping financials: step 05 uses the other 11 dummies
 
 data:
   start_date: "1996-01-01"     # the pulled data starts here (needed for 60-month beta by Jan 2001)
@@ -62,6 +80,7 @@ cleaning:
 checks:
   members_per_day: [495, 510]   # S&P 500 membership count on every day
   min_index_corr: 0.999         # our equal- and value-weighted returns vs the CRSP index files
+  universe_per_month: [370, 450]  # eligible stocks on every signal date (step 02)
 
 dates:
   first_signal: "2001-01-01"
@@ -70,11 +89,15 @@ dates:
   test:       ["2016-01-01", "2025-09-30"]   # 117 monthly signals, run ONCE
   gap_months: 3                # keeps 3-month target windows from crossing blocks
   refit_month: 1               # refit every January with settings frozen
+  first_refit: "2012-01-01"    # refits start with the validation years
+  refit_window: expanding      # each refit uses all training rows whose label has ended
 
 target:
   horizon_months: 3
   demean: cross_sectional      # stock return minus average member, same window
+  demean_universe: eligible    # the average is over the step 02 universe on that date, equal weighted
   winsorize_pct: [1, 99]       # training rows only
+  winsorize_by: date           # percentiles computed separately on each signal date
 
 features:
   # 11 price features (Shaunak, step 03)
@@ -86,7 +109,21 @@ features:
   # only if time allows (first thing we cut)
   optional_earnings: [announcement_return, earnings_surprise, analyst_revisions]
   use_optional: false
-  industry_dummies: ff12       # 12 dummies, added AFTER PCA
+  industry_dummies: ff12       # 11 dummies in practice (Money is empty), added AFTER PCA
+  beta_min_months: 36          # beta_60m needs at least 36 monthly returns
+  # Price-feature windows in trading days. A "month" is a block of 21 trading days ending on the
+  # signal day, so monthly returns always end on the signal day and never wait for the calendar month.
+  windows:
+    month: 21
+    year: 252                  # mom_12_1, turnover
+    industry_mom: 126          # 6 months
+    ma_short: 50
+    ma_long: 200
+    beta_months: 60
+    resid_months: 36           # resid_mom regression window
+    resid_min_months: 24
+  min_obs_frac: 0.8            # a window needs at least 80% of its days (or months) with data
+  industry_mom_include_self: true   # Moskowitz and Grinblatt (1999) definition
   scaling: rank_uniform        # rank per date, rescale to -0.5..+0.5, missing = 0
 
 models:
@@ -110,10 +147,13 @@ portfolio:
   cost_bps: 10                 # on traded dollars
   cost_sensitivity_bps: [0, 5, 25, 50]
   delisting_return: -0.30      # used when CRSP delisting return is missing (Shumway 1997)
+  cash_after_delisting: 0.0    # money from a delisted stock earns 0 until the next rebalance
 
 evaluation:
   benchmarks: [equal_weight_universe, sp500_index, momentum_12_1_top20]
   baseline_model: ridge
+  sharpe: excess_rf            # Sharpe on return minus the Fama-French risk-free rate
+  breakeven_vs: equal_weight_universe   # break-even cost = cost at which net return equals this benchmark
   bootstrap:
     block_months: 6
     n_draws: 5000

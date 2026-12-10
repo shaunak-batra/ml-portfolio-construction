@@ -1,6 +1,6 @@
 # Project update: where we are and how to continue
 
-Last updated: Saturday, December 5, 2026. Read this first, then `docs/00_project_rules.md` (project rules) and `docs/02_final_proposal.md` (the full design).
+Last updated: Thursday, December 10, 2026. Read this first, then `docs/00_project_rules.md` (project rules) and `docs/02_final_proposal.md` (the full design).
 
 ## 1. Status in one look
 
@@ -9,7 +9,10 @@ Last updated: Saturday, December 5, 2026. Read this first, then `docs/00_project
 | Design, data pull, data audit | Done (Dec 2) |
 | Step 0: environment, repository layout, code style | Done (Dec 5) |
 | Step 01: clean every raw table | Done (Dec 5), all 12 checks pass |
-| Steps 02 to 09 | Class skeletons with a checklist at the top of each file. Next up: step 02 |
+| Open questions | All settled Dec 6 with the suggested answers, now settings in `config.yaml` (log: `docs/03_history_and_decisions.md`) |
+| Step 02: universe and calendar | Done (Dec 6), all 10 checks pass. 300 signals (train 129, validation 45, test 117); universe 381 to 420 stocks, mean 405 |
+| Step 03: price features | Done (Dec 10), all 8 checks pass. 121,534 rows; truncated-history test exact; missing: beta 1.5%, resid_mom 0.7%, others 0% |
+| Steps 04 to 09 | Class skeletons with a checklist at the top of each file. Next up: step 04 (fundamentals), then step 05 |
 | Deadline | Hard stop Dec 12; presentation after that |
 
 ## 2. Getting set up (once)
@@ -107,18 +110,19 @@ Rebuilding CRSP's own indexes from our membership and returns is the strongest c
 
 Run time about 7 seconds, peak memory about 4 GB.
 
-## 5. Decisions made Dec 5 (also in `docs/03_history_and_decisions.md`)
+## 5. Decisions (also in `docs/03_history_and_decisions.md`)
 
 - Code follows the professor's style; pandas, not polars.
 - Nasdaq volume: Gao and Ritter factors instead of "halve before 2004".
 - Missing delisting returns filled once in step 01.
-- **Needs both of us to agree:** late report dates keep rdq (`cleaning.late_rdq_rule: rdq`). The original plan said quarter end + 90 days. Switch back by changing that one word in `config.yaml` to `fallback`.
+- Late report dates keep rdq (`cleaning.late_rdq_rule: rdq`), agreed Dec 6. The original plan said quarter end + 90 days.
+- Step 02 uses the SIC code valid on each signal date (CRSP security history), not today's code from the membership table.
 
-Still open, to settle before the steps that need them (suggested answers):
+Settled Dec 6 (each is now a setting in `config.yaml`):
 
-| Question | Suggested | Needed in |
+| Question | Decision | Used in |
 |---|---|---|
-| "Average member" for demeaning the target | The filtered eligible universe, equal weighted | Step 05 |
+| "Average member" for demeaning the target | The step 02 universe, equal weighted | Step 05 |
 | Target clipping at 1% and 99% | Per date, training rows only | Step 05 |
 | Refits | Every January from 2012, expanding window | Step 07 |
 | industry_mom | Include the stock itself | Step 03 |
@@ -132,9 +136,9 @@ Still open, to settle before the steps that need them (suggested answers):
 
 Every step file has its inputs, outputs and checklist in its top docstring. Short version:
 
-**Step 02, universe and calendar** (Shaunak). Members on each date (never today's list), drop SIC 6000 to 6999, common shares, price at least $5 and 12 months of history on the signal day. Signal day = second-to-last trading day of the month, trade day = last trading day, `window_end` = last trading day three months later. Map SIC to the 12 Fama-French industries. Done when the audit shows about 400 to 430 stocks per month.
+**Step 02, universe and calendar** (Shaunak). DONE Dec 6: `build/interim/calendar.parquet` [month, signal_date, trade_date, window_end, block] and `universe.parquet` (use rows with `in_universe`; `ff12` is the industry). Members on each date (never today's list), drop SIC 6000 to 6999, common shares, price at least $5 and 12 months of history on the signal day. Signal day = second-to-last trading day of the month, trade day = last trading day, `window_end` = last trading day three months later. Map SIC to the 12 Fama-French industries. Done when the audit shows about 400 to 430 stocks per month.
 
-**Step 03, 11 price features** (Shaunak). Build a return index per stock from `ret` (prices are not split adjusted). mom_12_1, reversal_1m, resid_mom, industry_mom, ma_ratio_50_200, beta_60m, idio_vol, vol_12m, turnover, abnormal_turnover, size. Only data up to the signal-day close.
+**Step 03, 11 price features** (Shaunak). DONE Dec 10: `build/interim/features_price.parquet` [date, permno, 11 features], unscaled, universe rows only. Definitions in the step 03 docstring. Build a return index per stock from `ret` (prices are not split adjusted). mom_12_1, reversal_1m, resid_mom, industry_mom, ma_ratio_50_200, beta_60m, idio_vol, vol_12m, turnover, abnormal_turnover, size. Only data up to the signal-day close.
 
 **Step 04, 8 fundamental features** (teammate). Join `clean_compustat_q` to stocks with `clean_ccm_link` (best `prim_rank` valid on the date). Use a quarter only on or after its `available_date`. book_to_market (`ceqq` / market cap), earnings_yield and sales_to_price (last four quarters of `ibq` and `saleq` / market cap), gross_profitability ((`revtq` - `cogsq`) last four quarters / `atq`), roe (`ibq` / previous `ceqq`), accruals, asset_growth (`atq` vs four quarters ago), net_share_issuance (log change of split-adjusted `cshoq`, use `ajexq`). Do not use deferred taxes.
 
