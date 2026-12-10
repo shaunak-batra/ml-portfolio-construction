@@ -262,3 +262,28 @@ Test years, net of 10 bps (outputs/tables/backtest_returns.csv; rank correlation
 | boosting | 9.2% | 18.3% | -30.2% | -0.52 | 29.9% | -0.025 (-2.07) |
 
 Reading: no model beats the equal-weighted universe or the linear baseline by a margin larger than noise; boosting does not beat ridge (it is the worst, and its negative rank correlation is the only one near significance); PCA changes ridge by almost nothing and helps boosting by 1.3% a year. Step 09 adds Sharpe on excess return, cost sensitivity, break-even cost and the bootstrap tests.
+
+## Dec 10: step 09 evaluation and the clean rebuild (G5)
+
+Step 09 (`src/step09_evaluate.py`, figures through `src/lib/plots.Plots`) fits nothing and changes no setting. It measures the frozen runs and writes every report number to `outputs/tables/` and every chart to `outputs/figures/`. All 8 checks pass (`step09_checks.csv`), including "annual net return agrees with step 08" and "cost table at 10 bps equals the main result".
+
+Test years (Jan 2016 to Dec 2025, 119 holding months), net of 10 bps, Sharpe on excess return over the Fama-French rf (`performance.csv`):
+
+| Strategy | Net | Sharpe | Max DD | IR vs universe | IR vs ridge |
+|---|---|---|---|---|---|
+| crsp_vw_index | 15.6% | 0.90 | -23.7% | 0.51 | 0.62 |
+| universe_ew | 12.4% | 0.67 | -26.1% | | 0.50 |
+| momentum_12_1 | 12.4% | 0.68 | -21.3% | -0.01 | 0.22 |
+| boosting_pca | 10.5% | 0.53 | -29.8% | -0.33 | 0.30 |
+| ridge_pca | 9.8% | 0.49 | -30.0% | -0.44 | 0.07 |
+| ridge | 9.8% | 0.49 | -29.5% | -0.50 | |
+| boosting | 9.2% | 0.46 | -30.2% | -0.52 | -0.11 |
+
+- Costs (`cost_sensitivity.csv`, `breakeven_cost.csv`): every model trails the universe already at 0 bps (gross gap -1.5% to -2.8% a year), so there is no break-even cost. Momentum is 0.3% ahead gross and breaks even at 8.9 bps.
+- Prediction quality (`rank_correlation.csv`, `decile_spread.csv`): test mean rank correlations -0.012 to -0.025; the top-minus-bottom decile spread is negative for all four models (-0.9% to -1.9% per 3 months, NW t -1.2 to -2.2). The rankings were weakly backwards in the test years, as in validation.
+- Bootstrap (`bootstrap_tests.csv`, 6-month blocks, 5,000 draws, two-sided, Holm over the 12 test comparisons): boosting vs ridge and PCA vs no PCA are all far from significant (raw p 0.37 to 0.88). Models vs the universe: -1.4% to -2.5% a year, raw p 0.05 to 0.13, Holm p 0.56 or more. No difference survives the multiple-testing adjustment.
+- Information ratio against the ridge baseline added to `performance.csv`, because the project description asks to compare every strategy against the passive benchmark and the linear baseline.
+
+G5, clean rebuild: the repository was cloned into a scratch folder, `outputs/` emptied except `frozen_settings.yaml`, `data_final/` linked read-only, and `run_all.py` run from step 01 with the project `.venv` (1 min 50 s). All 9 steps passed and all 37 tables and the 4 score files came out byte-identical to the project copies.
+
+Data licence: `outputs/tables/hand_check_rebalance.csv` holds stock-level CRSP returns, so it is no longer tracked by git (it stays local and step 08 rebuilds it). An earlier commit still holds it in the history of the public repository; removing it from history needs a rewrite and force push, which is the owners' decision.

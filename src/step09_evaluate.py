@@ -102,7 +102,7 @@ class Evaluator():
 
     def performance(self):
         '''Output: performance.csv, one row per strategy and block'''
-        rows = []
+        rows, base = [], self.ecfg['baseline_model']      # the linear baseline every model must beat
         for block in ['train', 'validation', 'test']:
             net, gross = self.wide(block, 'net'), self.wide(block, 'gross')
             turn = self.wide(block, 'turnover')
@@ -115,12 +115,13 @@ class Evaluator():
                              'ann_gross': Metrics.ann_return(gross[s]), 'ann_net': st['ann_return'],
                              'ann_vol': st['ann_vol'], 'sharpe': st['sharpe'], 'max_drawdown': st['max_drawdown'],
                              'info_ratio_vs_universe': st['info_ratio'], 'tracking_error': st['tracking_error'],
+                             'info_ratio_vs_ridge': np.nan if s == base or base not in net else Metrics.information_ratio(net[s], net[base]),
                              'turnover_per_month': turn[s].mean(), 'avg_stocks': stocks[s].mean()})
         self.perf = pd.DataFrame(rows)
         self.perf.round(4).to_csv(TABLES / 'performance.csv', index=False)
         t = self.perf[self.perf['block'] == 'test'].set_index('strategy').sort_values('ann_net', ascending=False)
         self.log.info(Color.apply('test years, net of costs:\n' + t[['ann_net', 'ann_vol', 'sharpe', 'max_drawdown',
-                                  'info_ratio_vs_universe', 'turnover_per_month']].round(3).to_string(), Color.BLUE))
+                                  'info_ratio_vs_universe', 'info_ratio_vs_ridge', 'turnover_per_month']].round(3).to_string(), Color.BLUE))
 
     def cost_sensitivity(self, block='test'):
         '''Output: cost_sensitivity.csv (every cost level) and breakeven_cost.csv (models vs the universe)'''
