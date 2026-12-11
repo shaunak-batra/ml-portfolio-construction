@@ -15,6 +15,8 @@ Outputs:  outputs/tables/performance.csv          per strategy and block: annual
           outputs/tables/rank_correlation_monthly.csv   the monthly numbers behind it
           outputs/tables/decile_returns.csv       per model: average 3-month demeaned return of each score decile
           outputs/tables/decile_spread.csv        per model: top minus bottom decile, with Newey-West t
+          outputs/tables/feature_rank_corr.csv    per feature and block: mean monthly rank correlation of the
+                                                  feature itself with the realised return (which signals worked when)
           outputs/tables/bootstrap_tests.csv      paired block bootstrap of monthly net return differences
           outputs/tables/reality_check.csv        White's Reality Check: does the best model beat the benchmark once
                                                   the choice of the best among several is accounted for?
@@ -61,6 +63,7 @@ class Evaluator():
     costs:      pd.DataFrame    = None
     rank:       pd.DataFrame    = None      # monthly rank correlations
     deciles:    pd.DataFrame    = None
+    feat_ic:    pd.DataFrame    = None      # per feature and block: mean monthly rank correlation with y_demeaned
     checks:     list            = None
 
     def __init__(self):
@@ -220,6 +223,29 @@ class Evaluator():
         out.round(4).to_csv(TABLES / 'decile_spread.csv', index=False)
         self.log.info(Color.apply('top minus bottom decile, 3-month demeaned return:\n' + out.round(4).to_string(index=False), Color.BLUE))
 
+    def feature_rank_corr(self):
+        '''
+        Each feature on its own, as a score: its mean monthly rank correlation with the realised 3-month return in
+        each block. A model can only rank well in the test years if the feature relations it learned in the
+        training years still hold, so this shows which ones did. Nothing is fitted.
+        Output: feature_rank_corr.csv
+        '''
+        feats = self.cfg['features']['price'] + self.cfg['features']['fundamental']
+        panel = load(PROCESSED, 'panel.parquet')[['date', 'split', 'y_demeaned'] + feats]
+        panel = panel[panel['split'].isin(['train', 'validation', 'test'])].dropna(subset=['y_demeaned'])
+        rows = []
+        for block in ['train', 'validation', 'test']:
+            d = panel[panel['split'] == block]
+            for f in feats:
+                rc = Metrics.rank_correlation_by_date(d[['date', f, 'y_demeaned']], f, 'y_demeaned')
+                rows.append({'feature': f, 'block': block, 'months': len(rc), 'mean_rank_corr': rc.mean(),
+                             'nw_t': Metrics.newey_west_tstat(rc, lags=self.ecfg['newey_west_lags'])})
+        self.feat_ic = pd.DataFrame(rows)
+        self.feat_ic.round(4).to_csv(TABLES / 'feature_rank_corr.csv', index=False)
+        wide = self.feat_ic.pivot(index='feature', columns='block', values='mean_rank_corr').loc[feats]
+        self.log.info(Color.apply('feature rank correlation with the realised return, by block:\n' +
+                                  wide[['train', 'validation', 'test']].round(4).to_string(), Color.BLUE))
+
     # ------------------------------------------------------------------ significance
 
     def bootstrap(self):
@@ -343,6 +369,9 @@ class Evaluator():
         z = Metrics.paired_block_bootstrap(test.loc[test['strategy'] == 'ridge', 'net'], test.loc[test['strategy'] == 'ridge', 'net'])
         self.add('Bootstrap of a strategy against itself gives zero', f'{z[0]:.1e}, CI {z[2]:.1e} to {z[3]:.1e}', '0',
                  z[0] == 0 and z[2] == 0 and z[3] == 0)
+        n_feat = len(self.cfg['features']['price']) + len(self.cfg['features']['fundamental'])
+        self.add('Feature rank correlation: every feature in every block (train, validation, test)',
+                 len(self.feat_ic.dropna()), 3 * n_feat, len(self.feat_ic.dropna()) == 3 * n_feat)
         self.add('Bootstrap comparisons (2 blocks)', len(boot), 2 * len(self.pairs), len(boot) == 2 * len(self.pairs))
         ok = reality['p_value'].between(0, 1).all() and len(reality) == 4
         self.add("Reality Check rows (2 blocks x 2 benchmarks), p-values in [0, 1]", len(reality), 4, ok)
@@ -384,12 +413,14 @@ if __name__ == '__main__':
 
     '''
     3. Prediction quality: monthly rank correlation of score and realised return (Newey-West t), R squared,
-       and the decile sort. Then the paired block bootstrap of the differences in net return, and White's
+       and the decile sort. Each feature alone as a score, per block, shows which relations the models learned
+       in the training years still held later. Then the paired block bootstrap of the differences in net return, and White's
        Reality Check, which asks whether the best model beats the benchmark once the choice of the best is
        accounted for.
     '''
     rank = ev.rank_correlation()
     ev.decile_returns()
+    ev.feature_rank_corr()
     boot = ev.bootstrap()
     reality = ev.reality_check()
 

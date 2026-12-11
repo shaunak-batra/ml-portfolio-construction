@@ -5,6 +5,7 @@ Cost table at the base cost equals the main result,0.0e+00,< 1e-12,True
 "Rank correlation months per model = signal dates per block (validation 45, test 117)",0,0,True
 Risk-free rate found for every test month,0,0,True
 Bootstrap of a strategy against itself gives zero,"0.0e+00, CI 0.0e+00 to 0.0e+00",0,True
+"Feature rank correlation: every feature in every block (train, validation, test)",57,57,True
 Bootstrap comparisons (2 blocks),24,24,True
 "Reality Check rows (2 blocks x 2 benchmarks), p-values in [0, 1]",4,4,True
 Every report figure exists,all 9,none missing,True

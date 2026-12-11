@@ -340,3 +340,9 @@ Security sweep of every tracked file: no credentials, paths or emails; YAML read
 - The project rules (frozen design, code rules, data findings, environment) had lived in a local notes file at the top of the folder. We moved them to `docs/00_project_rules.md`, next to the other documents, and wrote them out with the reason for each rule. The local notes file was removed from every commit with a second `git filter-branch` run (backup bundle kept outside the repository); file contents are otherwise unchanged and every output file is byte-identical. New commit ids are in the table above.
 - We went through this log and rewrote the entries that read like outside notes, so each decision says what we knew at that point and why we chose as we did.
 - The Tuning animation's ridge text was corrected: the validation IC improves as alpha grows, and alpha = 1000 is still light shrinkage (X'X diagonal near 4,300 to 5,600), as the step 07 section says.
+
+## Dec 10: single-feature rank IC, and the report
+
+- While writing the "why did the models fail" section we needed evidence, not a guess. Step 09 now scores each of the 19 features on its own: the mean monthly rank IC of the raw feature with the realised 3-month return, in train, validation and test (`outputs/tables/feature_rank_corr.csv`). Nothing is fitted and no setting changes; it reads the panel step 05 already built.
+- It does look at the test years, after the fact. We kept the test column because it only describes what happened (value, small size and low risk paid in 2001 to 2011, then reversed), and it cannot change any frozen setting or result. Every other output file is byte-identical after the rerun; step 09 now has 10 checks.
+- The report (`report/ML_Portfolio_Report.docx`, 10 pages plus references) takes every number from `outputs/tables` and names the file under each table and figure.
