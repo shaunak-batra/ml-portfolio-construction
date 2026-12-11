@@ -243,7 +243,7 @@ What the numbers mean (checked, not a bug):
 
 ## Dec 10: settings frozen, test years run once
 
-- Copy of the validation-only version: git tag `pre-freeze` (commit 4ade6da).
+- Copy of the validation-only version: git tag `pre-freeze` (commit 4ade6da at the time; the id changed in the history cleanups below, the tag did not).
 - `python -m src.step07_train_models --freeze` wrote `outputs/tables/frozen_settings.yaml` (the validation picks, unchanged); committed as 9f9e261 and tagged `freeze` before any test year was scored.
 - Then step 07 scored the test years (Jan 2016 to Sep 2025, 117 signals, 10 January refits) with the frozen settings, and step 08 traded them. All 12 step 07 checks pass (including "re-run of the validation tuning picks the frozen settings") and all 5 step 08 checks pass.
 - Nothing about features, settings or dates changes after this point. A clean rebuild re-runs the same frozen settings and must reproduce the same numbers (G5); that is not a second look.
@@ -304,13 +304,13 @@ Goal: one public repository that holds everything needed, contains no WRDS data,
 
 - History rewrite: `outputs/tables/hand_check_rebalance.csv` (stock-level CRSP returns) was removed from every commit with `git filter-branch` and force-pushed. No other WRDS file was ever committed; every other tracked table is an aggregate (portfolio returns, checks, statistics). Content is unchanged otherwise, but the commit ids changed:
 
-  | Ref | Old id | New id |
-  |---|---|---|
-  | tag `pre-freeze` | 4ade6da | 7b84484 |
-  | tag `freeze` | 9f9e261 | 2332d7d |
-  | test-year run | 71e6ced | 4a499a7 |
+  | Ref | Original id | After the data purge | Current id (after the notes cleanup below) |
+  |---|---|---|---|
+  | tag `pre-freeze` | 4ade6da | 7b84484 | a83b57a |
+  | tag `freeze` | 9f9e261 | 2332d7d | cf84f75 |
+  | test-year run | 71e6ced | 4a499a7 | c6099df |
 
-  The freeze order is unchanged. The settings commit still comes before the test-year commit, and `frozen_settings.yaml` is byte-identical.
+  The freeze order is unchanged. The settings commit still comes before the test-year commit, and `frozen_settings.yaml` is byte-identical (its `from_commit: 4ade6da` is the original id of `pre-freeze`).
 - `requirements.txt` is pinned to the exact versions that produced the frozen results (pandas 3.1.2, numpy 2.5.5, scikit-learn 1.9.1 and others), so a fresh install rebuilds byte-identical. No package was added.
 - `run_all.py` checks every raw file in `data_final/` against `data_final/MANIFEST.csv` (present, same row count) before step 01, and says so plainly if the zip was unpacked one folder too deep.
 - `README.md` rewritten as the entry point: question, result, setup in five steps, layout, steps. The check after a rebuild is that `git status` shows no changed files.
@@ -334,3 +334,9 @@ The code was reviewed again against the professor's lectures (his own decks: 1-2
 Reality Check results (test): best model vs the universe is boosting_pca, -1.4% a year, p = 0.98; best model vs ridge is boosting_pca, +0.7% a year, p = 0.27. On the validation years boosting vs ridge gives p = 0.052, the years the settings were tuned on, and the edge did not carry over to the test years.
 
 Security sweep of every tracked file: no credentials, paths or emails; YAML read with `safe_load`; no `eval`, `exec` or `pickle`; the two `subprocess` calls take fixed argument lists without a shell.
+
+## Dec 10: project rules moved into `docs/`; the decision log in our own words
+
+- The project rules (frozen design, code rules, data findings, environment) had lived in a local notes file at the top of the folder. We moved them to `docs/00_project_rules.md`, next to the other documents, and wrote them out with the reason for each rule. The local notes file was removed from every commit with a second `git filter-branch` run (backup bundle kept outside the repository); file contents are otherwise unchanged and every output file is byte-identical. New commit ids are in the table above.
+- We went through this log and rewrote the entries that read like outside notes, so each decision says what we knew at that point and why we chose as we did.
+- The Tuning animation's ridge text was corrected: the validation IC improves as alpha grows, and alpha = 1000 is still light shrinkage (X'X diagonal near 4,300 to 5,600), as the step 07 section says.
