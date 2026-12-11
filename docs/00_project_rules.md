@@ -77,7 +77,7 @@ Details are in `docs/04_data_audit.md`; the rules that shaped the code:
 - [x] Settings frozen (tag `freeze`; the validation-only copy is tag `pre-freeze`), test years run once (Dec 10)
 - [x] Step 09 evaluation, White's Reality Check, clean rebuild byte-identical (Dec 10)
 - [x] Presentation animations, every number read from `outputs/tables` (Dec 10)
-- [ ] Report (about 10 pages, with each member's contributions) and 15-minute slides
+- [x] Report (10 pages plus references, each member's contributions) and 15-minute slides, in `report/` (Dec 10)
 - [ ] Submit
 
 ## Planned split of work (Nov 30 plan)

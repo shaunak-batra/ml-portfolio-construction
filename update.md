@@ -20,7 +20,7 @@ Last updated: Thursday, December 10, 2026. Read this first, then `docs/00_projec
 | Step 09: evaluation | Done (Dec 10), all 10 checks pass. Sharpe, drawdown, IR vs universe and vs ridge, cost sensitivity and break-even, rank correlation, deciles, bootstrap (Holm), White's Reality Check, single-feature rank IC by block, 9 figures. No model beats the universe or ridge by more than noise |
 | G5 clean rebuild | Done (Dec 10): fresh clone, empty outputs, `run_all.py` from step 01 reproduces all 37 tables and 4 score files byte-identical |
 | Presentation animations | Done (Dec 10): `outputs/animations/*.mp4` (split and refits, sleeves, test results), made with manimgl in its own `.venv-anim` from `presentation/scenes.py`; every number read from `outputs/tables/` |
-| Report and 15-minute slides | Next. Report must include each member's contributions (syllabus) |
+| Report and 15-minute slides | Done (Dec 10). `report/ML_Portfolio_Report.docx` (10 pages plus references, contributions in Section 11) and `report/ML_Portfolio_Slides.pptx` (15 slides, animations embedded, speaker notes) |
 | Deadline | Hard stop Dec 12; presentation after that |
 
 ## 2. Getting set up (once)

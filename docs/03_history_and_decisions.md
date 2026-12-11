@@ -3,7 +3,7 @@
 Our running log of the project, from the first plans (Nov 19) to submission (Dec 10). We started it on the night of December 2 and added a section each time a step finished. For each choice it records what we knew at that point and why we chose as we did, so that neither of us reopens a settled question by accident and so the reasoning can be explained later. The design itself is in `02_final_proposal.md`.
 
 ## People and course
-- Two students: Shaunak (MS Financial Engineering, NYU Tandon) and his teammate.
+- Two students: Shaunak Batra (MS Financial Engineering, NYU Tandon) and his teammate Denis Adzhima.
 - Course FRE-GY 7773 (machine learning for financial engineering), Prof. Andrey Itkin. The project is worth 40% of the grade.
 - Deadline: December 10, 2026. The presentation date is not confirmed.
 - We agreed early that we wanted a project that is efficient and high impact, not over-engineered: the smallest design that answers the brief honestly and that we can defend line by line in front of the professor.
