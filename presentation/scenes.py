@@ -2,8 +2,8 @@
 Animations for the 15-minute presentation, made with manimgl (github.com/3b1b/manim)
 
 Run (from the project root, in the animation environment, never the system Python):
-    PATH="$PWD/.venv-anim/bin:$PATH" manimgl presentation/scenes.py SplitAndRefit Sleeves TestResults \
-        -w --hd --video_dir outputs/animations
+    PATH="$PWD/.venv-anim/bin:$PATH" manimgl presentation/scenes.py Pipeline PurgeEmbargo RankScaling \
+        SplitAndRefit Tuning Sleeves TestResults -w --hd --video_dir outputs/animations
 Setup once (separate from .venv so the graded pipeline keeps its own small requirements):
     python3.12 -m venv .venv-anim
     .venv-anim/bin/pip install -r presentation/requirements-anim.txt
@@ -15,9 +15,14 @@ Rules
 - Colors and strategy names come from src/lib/plots.Plots, so a model looks the same in the figures and
   in the videos.
 
-Scenes
+Scenes (in the order of the talk)
+    Pipeline        the whole study in one picture: data, steps 01 to 09, the freeze, with the real counts
+    PurgeEmbargo    Lecture 1's purging and embargo on our January 2016 refit: which rows a refit may learn from
+    RankScaling     cross-sectional rank scaling on one date (made-up values, labelled as such)
     SplitAndRefit   the train / validation / test blocks with 3-month gaps, and the January refits on an
                     expanding window whose labels all ended before the fit date
+    Tuning          the validation settings of every model and the written rule that picks one; the ridge
+                    penalty path (more shrinkage, better validation IC)
     Sleeves         top 20% by score, equal weight, three overlapping 3-month sleeves
     TestResults     growth of $1 in the test years, drawn month by month, then the verdict
 """
@@ -37,6 +42,7 @@ BG = '#ffffff'
 INK = '#191919'
 INK2 = '#666666'
 FONT = 'Helvetica Neue'
+BENCH_RC = 'universe_ew'
 BLOCK = {'train': '#9dc8f7', 'validation': '#ffd59e', 'test': '#b8ecd9'}
 
 
@@ -50,6 +56,13 @@ def bracket(mob, buff=0.15, depth=0.15):
     l, r, y = mob.get_left()[0], mob.get_right()[0], mob.get_bottom()[1] - buff
     return VGroup(Line([l, y, 0], [l, y - depth, 0]), Line([l, y - depth, 0], [r, y - depth, 0]),
                   Line([r, y - depth, 0], [r, y, 0])).set_stroke(INK, 2.5)
+
+
+def box(lines, width=2.45, height=1.3, fill='#f4f4f4', stroke=INK2, size=16):
+    '''A rounded box with a bold first line and smaller lines under it.'''
+    r = RoundedRectangle(width=width, height=height, corner_radius=0.12).set_fill(fill, 1).set_stroke(stroke, 1.5)
+    t = VGroup(label(lines[0], size + 2, weight=BOLD), *[label(l, size, INK2) for l in lines[1:]]).arrange(DOWN, buff=0.08)
+    return VGroup(r, t.move_to(r))
 
 
 def year_frac(d):
@@ -198,6 +211,8 @@ class TestResults(Scene):
         perf = perf[perf['block'] == 'test'].set_index('strategy')
         boot = pd.read_csv(TABLES / 'bootstrap_tests.csv')
         boot = boot[boot['block'] == 'test']
+        rc = pd.read_csv(TABLES / 'reality_check.csv')
+        rc = rc[rc['block'] == 'test'].set_index('benchmark')
 
         title = label(f"Test years, net of {cfg['portfolio']['cost_bps']} bps: growth of $1", 34, weight=BOLD)
         title.to_edge(UP, buff=0.4)
@@ -261,8 +276,234 @@ class TestResults(Scene):
                   f"{vs['mean_diff_x12'].min():+.1%} a year (Holm p {vs['p_holm'].min():.2f} or more)", 21, INK, BOLD),
             label(f"Boosting vs ridge and PCA vs no PCA: no reliable difference "
                   f"(raw p {pd.concat([pca, bvr])['p_two_sided'].min():.2f} to {pd.concat([pca, bvr])['p_two_sided'].max():.2f})", 21),
+            label(f"White's Reality Check, best model vs the universe: p = {rc.loc[BENCH_RC, 'p_value']:.2f}; "
+                  f"best model vs ridge: p = {rc.loc[cfg['evaluation']['baseline_model'], 'p_value']:.2f}", 21),
             label(f"Paired block bootstrap of monthly net returns, {cfg['evaluation']['bootstrap']['block_months']}-month blocks, "
                   f"{cfg['evaluation']['bootstrap']['n_draws']:,} draws", 18, INK2),
-        ).arrange(DOWN, buff=0.2).move_to([0, -2.55, 0])
+        ).arrange(DOWN, buff=0.17).move_to([0, -2.65, 0])
         self.play(FadeIn(verdict, shift=UP * 0.2), run_time=1.2)
         self.wait(5)
+
+
+class Pipeline(Scene):
+    default_camera_config = dict(background_color=BG)
+
+    def construct(self):
+        cfg = load_config(ROOT / 'config.yaml')
+        f, p = cfg['features'], cfg['portfolio']
+        audit = pd.read_csv(TABLES / 'data_audit.csv')
+        rows = pd.read_csv(TABLES / 'step05_target_summary.csv')['rows'].sum()
+        leak = pd.read_csv(TABLES / 'leakage_tests.csv')
+        n_set = len(pd.read_csv(TABLES / 'validation_results.csv'))
+        n_refit = len(pd.read_csv(TABLES / 'refit_plan.csv'))
+
+        title = label('The study in one picture', 34, weight=BOLD).to_edge(UP, buff=0.45)
+        self.play(Write(title), run_time=1)
+        top = [box(['WRDS data', 'CRSP, Compustat,', 'I/B/E/S, Fama-French'], fill='#ececec'),
+               box(['01  Clean', 'duplicates, delistings,', 'report dates, volume']),
+               box(['02  Universe', 'S&P 500 members each date,', f"no financials: ~{audit['universe'].mean():.0f} stocks"]),
+               box(['03-04  Features', f"{len(f['price'])} price + {len(f['fundamental'])} fundamental,",
+                    'known on the signal day']),
+               box(['05  Target', '3-month return vs average;', f'rank-scaled, {rows:,} rows'])]
+        bottom = [box(['06  Leakage tests', f"{leak['test'].nunique()} tests, {len(leak)} checks:", 'all pass'], fill='#e4f3ea'),
+                  box(['07  Models', 'ridge, boosting, each', f'with and without PCA']),
+                  box(['Freeze', f'{n_set} settings tried on', 'validation; tag "freeze"'], fill='#e4f3ea', stroke='#008a17'),
+                  box(['08  Portfolio', f"top {p['top_fraction']:.0%}, {p['n_sleeves']} sleeves,",
+                       f"{p['cost_bps']} bps per dollar traded"]),
+                  box(['09  Evaluation', 'Sharpe, CAGR, IC,', 'bootstrap, Reality Check'])]
+        g1 = VGroup(*top).arrange(RIGHT, buff=0.38).move_to([0, 1.35, 0])
+        g2 = VGroup(*bottom).arrange(RIGHT, buff=0.38).move_to([0, -0.95, 0])
+        for g in (g1, g2):
+            for i, b in enumerate(g):
+                anims = [FadeIn(b, shift=RIGHT * 0.15)]
+                if i:
+                    anims.append(GrowArrow(Arrow(g[i - 1].get_right(), b.get_left(), buff=0.04).set_color(INK2)))
+                self.play(*anims, run_time=0.55)
+            if g is g1:
+                turn = VGroup(Line(g1[-1].get_bottom(), [g1[-1].get_x(), 0.17, 0]),
+                              Line([g1[-1].get_x(), 0.17, 0], [g2[0].get_x(), 0.17, 0]),
+                              Arrow([g2[0].get_x(), 0.17, 0], g2[0].get_top(), buff=0)).set_color(INK2)
+                self.play(ShowCreation(turn), run_time=0.6)
+        note = VGroup(
+            label(f'Refit every January on an expanding window: {n_refit} refits, each learning only from labels that '
+                  'had already ended', 19),
+            label('One command rebuilds every number from the raw data: run_all.py, about 2 minutes, byte-identical', 19, INK2),
+        ).arrange(DOWN, buff=0.16).move_to([0, -2.75, 0])
+        self.play(FadeIn(note, shift=UP * 0.15), run_time=1)
+        self.wait(4)
+
+
+class PurgeEmbargo(Scene):
+    default_camera_config = dict(background_color=BG)
+
+    def construct(self):
+        cfg = load_config(ROOT / 'config.yaml')
+        h = cfg['target']['horizon_months']
+        plan = pd.read_csv(TABLES / 'refit_plan.csv', parse_dates=['fit_date', 'last_label_end', 'first_score'])
+        first_test = plan[plan['fit_date'] >= pd.Timestamp(cfg['dates']['test'][0])].iloc[0]
+        fit = first_test['fit_date']
+        val_end = pd.Timestamp(cfg['dates']['validation'][1])
+        m0 = (val_end - pd.DateOffset(months=3)).to_period('M')
+        months = pd.period_range(m0, periods=11, freq='M')
+        x = lambda d: -5.6 + ((pd.Timestamp(d).to_period('M') - m0).n + (pd.Timestamp(d).day - 1) / 30.5) * 1.1
+
+        title = label('Purging and embargo (Lecture 1): what a refit may learn from', 32, weight=BOLD).to_edge(UP, buff=0.45)
+        self.play(Write(title), run_time=1)
+        axis = Line([x(months[0].start_time), -1.6, 0], [x(months[-1].end_time), -1.6, 0]).set_stroke(INK2, 2)
+        mlab = VGroup(*[label(f'{m:%b %y}', 16, INK2).move_to([x(m.start_time) + 0.55, -1.9, 0]) for m in months])
+        self.play(ShowCreation(axis), FadeIn(mlab), run_time=0.8)
+
+        val = Rectangle(width=x(val_end) - x(months[0].start_time), height=0.28).set_fill(BLOCK['validation'], 1).set_stroke(width=0)
+        val.move_to([(x(months[0].start_time) + x(val_end)) / 2, -1.35, 0])
+        test0 = pd.Timestamp(cfg['dates']['test'][0])
+        tst = Rectangle(width=x(months[-1].end_time) - x(test0), height=0.28).set_fill(BLOCK['test'], 1).set_stroke(width=0)
+        tst.move_to([(x(test0) + x(months[-1].end_time)) / 2, -1.35, 0])
+        emb = Rectangle(width=x(test0) - x(val_end), height=0.28).set_fill('#d9d9d9', 1).set_stroke(width=0)
+        emb.move_to([(x(val_end) + x(test0)) / 2, -1.35, 0])
+        blabs = VGroup(label('validation', 16).move_to(val), label('embargo: 3-month gap', 16).move_to(emb),
+                       label('test', 16).move_to(tst))
+        self.play(FadeIn(val), FadeIn(emb), FadeIn(tst), FadeIn(blabs), run_time=0.8)
+
+        # one training row per signal month, each with its 3-month label window
+        sig = pd.date_range(months[1].start_time, periods=6, freq='ME') - pd.Timedelta(days=1)   # 3 validation + 3 gap months
+        bars = []
+        for i, d in enumerate(sig):
+            end = d + pd.DateOffset(months=h)
+            b = Rectangle(width=x(end) - x(d), height=0.24).set_fill('#257de0', 0.85).set_stroke(width=0)
+            b.move_to([(x(d) + x(end)) / 2, 1.6 - i * 0.48, 0])
+            dot = Dot([x(d), b.get_y(), 0], radius=0.07).set_fill(INK, 1)
+            bars.append((VGroup(b, dot), end))
+        cap = label(f'Each row: features on the signal day (dot), target = the next {h} months (bar)', 19).move_to([0, 2.45, 0])
+        self.play(FadeIn(cap), LaggedStartMap(FadeIn, VGroup(*[b for b, _ in bars]), lag_ratio=0.15), run_time=1.6)
+        self.wait(0.8)
+
+        fl = DashedLine([x(fit), 2.05, 0], [x(fit), -1.6, 0], dash_length=0.08).set_stroke('#ec4647', 3)
+        ft = label(f'refit {fit:%d %b %Y}', 18, '#ec4647', BOLD).next_to(fl, UP, buff=0.05)
+        self.play(ShowCreation(fl), FadeIn(ft), run_time=0.8)
+        purged = VGroup(*[b for b, end in bars if end >= fit])
+        kept = VGroup(*[b for b, end in bars if end < fit])
+        self.play(*[m[0].animate.set_fill('#ec4647', 0.85) for m in purged], run_time=0.8)
+        txt = VGroup(
+            label(f'Purged: the {len(purged)} gap months, whose labels are still open on the fit date (window_end >= fit date)',
+                  19, '#ec4647'),
+            label(f"Kept: labels ended by {first_test['last_label_end']:%d %b %Y}; this refit trains on "
+                  f"{first_test['train_rows']:,} rows", 19, '#257de0'),
+        ).arrange(DOWN, buff=0.14, aligned_edge=LEFT).move_to([0, -2.75, 0])
+        self.play(FadeIn(txt[0]), purged.animate.set_opacity(0.25), run_time=1)
+        self.play(FadeIn(txt[1]), kept.animate.set_opacity(1), run_time=0.8)
+        self.wait(1.2)
+        quote = label('"Training data must not contain information from the period being predicted." (Lecture 1)',
+                      19, INK2).move_to([0, -3.55, 0])
+        self.play(FadeIn(quote), run_time=0.8)
+        self.wait(4)
+
+
+class RankScaling(Scene):
+    default_camera_config = dict(background_color=BG)
+
+    def construct(self):
+        title = label('Cross-sectional scaling: rank each feature within its date', 32, weight=BOLD).to_edge(UP, buff=0.45)
+        self.play(Write(title), run_time=1)
+        names = list('ABCDEFGH')
+        raw = [0.31, 1.42, 0.08, np.nan, 0.66, 0.27, 2.95, 0.54]       # made-up book-to-market values
+        s = pd.Series(raw, index=names)
+        rank = s.rank()
+        n = s.notna().sum()
+        scaled = ((rank - 0.5) / n - 0.5).fillna(0.0)
+        cols = [-4.2, -1.9, 0.6, 3.6]
+        heads = VGroup(*[label(t, 20, INK2, BOLD).move_to([c, 2.25, 0]) for t, c in
+                         zip(['Stock', 'Book-to-market', 'Rank (of 7)', 'Scaled'], cols)])
+        self.play(FadeIn(heads), run_time=0.6)
+        y = lambda i: 1.7 - i * 0.48
+        c0 = VGroup(*[label(k, 20).move_to([cols[0], y(i), 0]) for i, k in enumerate(names)])
+        c1 = VGroup(*[label('missing' if np.isnan(v) else f'{v:.2f}', 20, '#ec4647' if np.isnan(v) else INK)
+                      .move_to([cols[1], y(i), 0]) for i, v in enumerate(raw)])
+        self.play(FadeIn(c0), LaggedStartMap(FadeIn, c1, lag_ratio=0.08), run_time=1.2)
+        note = label('Illustration with made-up values (stock-level WRDS data cannot be shown)', 17, INK2).move_to([0, -2.4, 0])
+        self.play(FadeIn(note), run_time=0.5)
+        self.wait(0.6)
+        c2 = VGroup(*[label('-' if np.isnan(r) else f'{r:.0f}', 20).move_to([cols[2], y(i), 0]) for i, r in enumerate(rank)])
+        self.play(*[TransformFromCopy(a, b) for a, b in zip(c1, c2)], run_time=1.2)
+        f1 = label('(rank - 0.5) / 7 - 0.5', 18, INK2).move_to([cols[3], 2.65, 0])
+        c3 = VGroup(*[label(f'{v:+.3f}', 20, '#257de0' if not np.isnan(raw[i]) else '#ec4647').move_to([cols[3], y(i), 0])
+                      for i, v in enumerate(scaled)])
+        self.play(FadeIn(f1), *[TransformFromCopy(a, b) for a, b in zip(c2, c3)], run_time=1.2)
+        self.wait(0.6)
+        miss = SurroundingRectangle(VGroup(c1[3], c3[3]), buff=0.12).set_stroke('#ec4647', 2)
+        self.play(ShowCreation(miss), run_time=0.6)
+        why = VGroup(
+            label('Values run from -0.5 to +0.5 on every date; a missing value gets 0, the middle rank', 19),
+            label('A few large or volatile names cannot dominate, and features compare through time (project brief)', 19),
+            label('Uses only the stocks of the same date, so this step cannot leak information across dates', 19, '#008a17'),
+        ).arrange(DOWN, buff=0.14).move_to([0, -3.1, 0])
+        self.play(FadeOut(note), FadeIn(why, shift=UP * 0.15), run_time=1)
+        self.wait(4.5)
+
+
+class Tuning(Scene):
+    default_camera_config = dict(background_color=BG)
+
+    def construct(self):
+        cfg = load_config(ROOT / 'config.yaml')
+        tol = cfg['models']['tie_tolerance']
+        res = pd.read_csv(TABLES / 'validation_results.csv')
+        import yaml
+        with open(TABLES / 'frozen_settings.yaml') as fh:
+            frozen = yaml.safe_load(fh)['models']
+        models = ['ridge', 'ridge_pca', 'boosting', 'boosting_pca']
+        lo, hi = -0.04, 0.015
+        x = lambda v: -3.4 + (v - lo) / (hi - lo) * 9.4
+
+        title = label(f'Tuning on the validation years: {len(res)} settings, one rule written in advance', 30, weight=BOLD)
+        self.play(Write(title.to_edge(UP, buff=0.45)), run_time=1)
+        axis = Line([x(lo), -1.55, 0], [x(hi), -1.55, 0]).set_stroke(INK2, 2)
+        ticks = VGroup(*[VGroup(Line([x(v), -1.6, 0], [x(v), -1.5, 0]).set_stroke(INK2, 2),
+                                label(f'{v:+.2f}' if v else '0', 16, INK2).move_to([x(v), -1.85, 0]))
+                         for v in [-0.04, -0.03, -0.02, -0.01, 0, 0.01]])
+        zero = DashedLine([x(0), 2.2, 0], [x(0), -1.55, 0], dash_length=0.07).set_stroke(INK2, 1.5)
+        xl = label('validation mean monthly rank IC (score vs realised 3-month return)', 17, INK2).move_to([1.3, -2.2, 0])
+        self.play(ShowCreation(axis), FadeIn(ticks), ShowCreation(zero), FadeIn(xl), run_time=0.8)
+
+        for i, m in enumerate(models):
+            yy = 1.75 - i * 0.95
+            g = res[res['model'] == m]
+            name = label(f'{Plots.names[m]}  ({len(g)})', 19, INK).move_to([-6.9, yy, 0], aligned_edge=LEFT)
+            dots = VGroup(*[Dot([x(v), yy, 0], radius=0.075).set_fill(Plots.colors[m], 0.45) for v in g['mean_rank_corr']])
+            best = g['mean_rank_corr'].max()
+            band = Rectangle(width=x(best) - x(best - tol), height=0.42).set_fill(Plots.colors[m], 0.15).set_stroke(width=0)
+            band.move_to([(x(best) + x(best - tol)) / 2, yy, 0])
+            pick = frozen[m]['validation_mean_rank_corr']
+            star = Dot([x(pick), yy, 0], radius=0.13).set_fill(Plots.colors[m], 1).set_stroke(INK, 2)
+            tag = label(frozen[m]['setting'], 15, INK2).next_to(star, UP, buff=0.12)
+            tag = VGroup(BackgroundRectangle(tag, color=BG, fill_opacity=1, buff=0.05), tag)
+            self.play(FadeIn(name), LaggedStartMap(FadeIn, dots, lag_ratio=0.03), run_time=0.9)
+            self.play(FadeIn(band), FadeIn(star, scale=1.5), FadeIn(tag), run_time=0.6)
+        rule = label(f'Rule: highest mean rank IC; within {tol} of the best, the simplest setting wins (shaded band)', 19)
+        rule.move_to([0, -2.75, 0])
+        self.play(FadeIn(rule), run_time=0.8)
+        self.wait(2.5)
+
+        # the ridge penalty path: more shrinkage gave a better validation IC
+        r = res[res['model'] == 'ridge'].copy()
+        r['alpha'] = r['setting'].str.replace('alpha=', '').astype(float)
+        r = r.sort_values('alpha')
+        keep = VGroup(title)
+        self.play(*[FadeOut(mob) for mob in self.mobjects if mob not in keep], run_time=0.7)
+        t2 = label('Ridge: the strongest penalty in the grid wins', 30, weight=BOLD).move_to(title)
+        self.play(Transform(title, t2), run_time=0.6)
+        ylo, yhi = r['mean_rank_corr'].min() - 0.0005, r['mean_rank_corr'].max() + 0.0005
+        px = lambda i: -4.5 + i * 2.0
+        py = lambda v: -1.2 + (v - ylo) / (yhi - ylo) * 3.0
+        pts = [np.array([px(i), py(v), 0]) for i, v in enumerate(r['mean_rank_corr'])]
+        path = VMobject().set_points_as_corners(pts).set_stroke(Plots.colors['ridge'], 4)
+        dots = VGroup(*[Dot(p, radius=0.1).set_fill(Plots.colors['ridge'], 1) for p in pts])
+        xs = VGroup(*[label(f'alpha = {a:g}', 17, INK2).move_to([px(i), -2.05, 0]) for i, a in enumerate(r['alpha'])])
+        vals = VGroup(*[label(f'{v:+.4f}', 16).next_to(p, DOWN + RIGHT * 0.6, buff=0.12) for v, p in zip(r['mean_rank_corr'], pts)])
+        self.play(FadeIn(xs), ShowCreation(path), LaggedStartMap(FadeIn, dots, lag_ratio=0.2), run_time=1.6)
+        self.play(FadeIn(vals), run_time=0.6)
+        why = VGroup(
+            label('Larger alpha: more bias, less variance (Lecture 2). With a weak signal, shrinking hard helps most.', 19),
+            label('The pick sits at the edge of the grid: the validation data favour the model that predicts least.', 19, INK2),
+        ).arrange(DOWN, buff=0.16).move_to([0, -2.95, 0])
+        self.play(FadeIn(why, shift=UP * 0.15), run_time=1)
+        self.wait(4.5)
