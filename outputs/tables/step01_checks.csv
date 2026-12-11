@@ -1,6 +1,7 @@
 check,value,limit,passed
 "daily: duplicate (permno, date)",0.0,0,True
 "membership: duplicate (permno, date)",0.0,0,True
+daily: returns of -100% or less,0.0,0,True
 membership: fewest members on a day,498.0,>= 495,True
 membership: most members on a day,508.0,<= 510,True
 member-days with no daily row,0.0,0,True

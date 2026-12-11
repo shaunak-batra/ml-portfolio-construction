@@ -343,6 +343,8 @@ class DataCleaner():
 
         n = int(daily.duplicated(['permno', 'date']).sum());  add('daily: duplicate (permno, date)', n, '0', n == 0)
         n = int(member.duplicated(['permno', 'date']).sum()); add('membership: duplicate (permno, date)', n, '0', n == 0)
+        # later steps compound returns in logs (log(1 + ret)), which a return of -100% or less would break
+        n = int((daily['ret'] <= -1).sum());                  add('daily: returns of -100% or less', n, '0', n == 0)
         per_day = member.groupby('date').size()
         add('membership: fewest members on a day', int(per_day.min()), f'>= {lo}', per_day.min() >= lo)
         add('membership: most members on a day', int(per_day.max()), f'<= {hi}', per_day.max() <= hi)

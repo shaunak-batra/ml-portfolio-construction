@@ -5,16 +5,19 @@ Run:      .venv/bin/python -m src.step09_evaluate        (under a minute)
 Inputs:   outputs/tables/backtest_returns.csv (step 08), outputs/predictions/scores_<model>.parquet (step 07),
           outputs/tables/frozen_settings.yaml (the test years exist only after the freeze),
           build/processed/panel.parquet (y_demeaned), build/interim/clean_ff_monthly (risk-free rate)
-Outputs:  outputs/tables/performance.csv          per strategy and block: annual gross and net return, volatility,
+Outputs:  outputs/tables/performance.csv          per strategy and block: annual gross and net return (CAGR), volatility,
                                                   Sharpe, max drawdown, information ratio vs the universe, turnover
           outputs/tables/cost_sensitivity.csv     per strategy: annual net return and Sharpe at 0 to 50 bps
           outputs/tables/breakeven_cost.csv       per model: the cost at which it earns the same as the universe
-          outputs/tables/rank_correlation.csv     per model and block: mean monthly rank correlation, Newey-West t,
+          outputs/tables/rank_correlation.csv     per model and block: mean monthly rank correlation (the rank
+                                                  information coefficient, IC), Newey-West t,
                                                   share of positive months, out-of-sample R squared
           outputs/tables/rank_correlation_monthly.csv   the monthly numbers behind it
           outputs/tables/decile_returns.csv       per model: average 3-month demeaned return of each score decile
           outputs/tables/decile_spread.csv        per model: top minus bottom decile, with Newey-West t
           outputs/tables/bootstrap_tests.csv      paired block bootstrap of monthly net return differences
+          outputs/tables/reality_check.csv        White's Reality Check: does the best model beat the benchmark once
+                                                  the choice of the best among several is accounted for?
           outputs/tables/step09_checks.csv        every check, its value, its limit, pass or fail
           outputs/figures/*.png                   cumulative return (test and validation), drawdowns, PCA vs no PCA,
                                                   turnover, decile returns, cost sensitivity, rank correlation
@@ -28,6 +31,8 @@ Rules
   is against the equal-weighted universe (the main benchmark), net of costs on both sides.
 - Rank correlation and R squared are measured against y_demeaned (the raw 3-month return minus the
   universe average), never against the clipped training target.
+- The syllabus metrics: information coefficient (here the monthly rank correlation of score and realised
+  return), Sharpe ratio, CAGR (ann_net, compounded), annualized volatility, bootstrap tests, White's Reality Check.
 - Monthly rank correlations of 3-month returns overlap for 2 months, so t-stats use Newey-West with
   evaluation.newey_west_lags lags. The bootstrap resamples 6-month blocks for the same reason.
 """
@@ -50,6 +55,8 @@ class Evaluator():
     returns:    pd.DataFrame    = None      # backtest_returns.csv
     rf:         pd.Series       = None      # monthly risk-free rate by calendar month
     scores:     pd.DataFrame    = None      # every model's scores with y_demeaned
+    calendar:   pd.DataFrame    = None      # build/interim/calendar.parquet (signal dates per block)
+    pairs:      list            = None      # the bootstrap comparisons (a, b, family)
     perf:       pd.DataFrame    = None
     costs:      pd.DataFrame    = None
     rank:       pd.DataFrame    = None      # monthly rank correlations
@@ -69,6 +76,7 @@ class Evaluator():
         self.returns = pd.read_csv(TABLES / 'backtest_returns.csv', parse_dates=['start', 'date'])
         ff = load(INTERIM, clean_name('ff_monthly', self.cfg))
         self.rf = ff.set_index(ff['date'].dt.to_period('M'))['rf']
+        self.calendar = load(INTERIM, 'calendar.parquet')
         panel = load(PROCESSED, 'panel.parquet')[['date', 'permno', 'y_demeaned']]
         parts = []
         for m in MODELS:
@@ -222,7 +230,7 @@ class Evaluator():
         Output: bootstrap_tests.csv
         '''
         b = self.ecfg['bootstrap']
-        pairs = [('boosting', 'ridge', 'boosting vs ridge'), ('boosting_pca', 'ridge_pca', 'boosting vs ridge'),
+        self.pairs = pairs = [('boosting', 'ridge', 'boosting vs ridge'), ('boosting_pca', 'ridge_pca', 'boosting vs ridge'),
                  ('ridge_pca', 'ridge', 'PCA vs no PCA'), ('boosting_pca', 'boosting', 'PCA vs no PCA')]
         pairs += [(m, BENCH, 'model vs universe') for m in MODELS]
         pairs += [(m, 'momentum_12_1', 'model vs momentum') for m in MODELS]
@@ -240,6 +248,29 @@ class Evaluator():
         out.round(4).to_csv(TABLES / 'bootstrap_tests.csv', index=False)
         self.log.info(Color.apply('paired block bootstrap, annualised mean difference of net returns:\n' +
                                   out[out['block'] == 'test'].round(4).to_string(index=False), Color.BLUE))
+        return out
+
+    def reality_check(self):
+        '''
+        White's Reality Check on validation and test: the four models against the equal-weighted universe, and the
+        three other models against the ridge baseline. A small p-value would mean the best of the set beats the
+        benchmark even after allowing for the search over the set.
+        Output: reality_check.csv
+        '''
+        b = self.ecfg['bootstrap']
+        base = self.ecfg['baseline_model']
+        sets = [(BENCH, MODELS), (base, [m for m in MODELS if m != base])]
+        rows = []
+        for block in ['validation', 'test']:
+            net = self.wide(block)
+            for bench, strats in sets:
+                best, excess, p = Metrics.reality_check(net[strats], net[bench], block=b['block_months'],
+                                                        n_draws=b['n_draws'], seed=self.cfg['project']['seed'])
+                rows.append({'block': block, 'benchmark': bench, 'strategies': ' '.join(strats), 'months': len(net),
+                             'best': best, 'best_mean_excess_x12': excess * 12, 'p_value': p})
+        out = pd.DataFrame(rows)
+        out.round(4).to_csv(TABLES / 'reality_check.csv', index=False)
+        self.log.info(Color.apply("White's Reality Check:\n" + out.round(4).to_string(index=False), Color.BLUE))
         return out
 
     @staticmethod
@@ -273,7 +304,7 @@ class Evaluator():
         Plots.cost_lines(self.costs[self.costs['strategy'] != 'momentum_12_1'], BENCH, self.cfg['portfolio']['cost_bps'],
                          'Annual net return by trading cost, test years', FIGURES / 'cost_sensitivity_test.png')
         rc = self.rank[self.rank['block'] == 'test'].pivot(index='date', columns='model', values='rank_corr')[MODELS]
-        Plots.rank_corr(rc, 12, 'Monthly rank correlation of score and realised 3-month return, test years',
+        Plots.rank_corr(rc, 12, 'Rank IC: monthly rank correlation of score and realised 3-month return, test years',
                         FIGURES / 'rank_correlation_test.png')
         self.log.info(Color.apply(f'figures written to {FIGURES}', Color.GREEN))
 
@@ -283,7 +314,7 @@ class Evaluator():
         '''Record one check line.'''
         self.checks.append({'check': name, 'value': value, 'limit': limit, 'passed': bool(passed)})
 
-    def run_checks(self, rank, boot):
+    def run_checks(self, rank, boot, reality):
         '''Output: step09_checks.csv'''
         test = self.returns[self.returns['block'] == 'test']
         n = test.groupby('strategy')['date'].nunique()
@@ -301,9 +332,10 @@ class Evaluator():
         dev = (base['ann_net'] - base['ann_net_p']).abs().max()
         self.add('Cost table at the base cost equals the main result', f'{dev:.1e}', '< 1e-12', dev < 1e-12)
 
-        months = {'validation': 45, 'test': 117}
+        months = self.calendar['block'].value_counts()
         bad = rank[rank['months'] != rank['block'].map(months)]
-        self.add('Rank correlation months per model (validation 45, test 117)', len(bad), 0, len(bad) == 0)
+        self.add(f"Rank correlation months per model = signal dates per block (validation {months['validation']}, "
+                 f"test {months['test']})", len(bad), 0, len(bad) == 0)
 
         nan_rf = self.rf_for(test['date'].unique()).isna().sum()
         self.add('Risk-free rate found for every test month', nan_rf, 0, nan_rf == 0)
@@ -311,7 +343,9 @@ class Evaluator():
         z = Metrics.paired_block_bootstrap(test.loc[test['strategy'] == 'ridge', 'net'], test.loc[test['strategy'] == 'ridge', 'net'])
         self.add('Bootstrap of a strategy against itself gives zero', f'{z[0]:.1e}, CI {z[2]:.1e} to {z[3]:.1e}', '0',
                  z[0] == 0 and z[2] == 0 and z[3] == 0)
-        self.add('Bootstrap comparisons (2 blocks)', len(boot), 24, len(boot) == 24)
+        self.add('Bootstrap comparisons (2 blocks)', len(boot), 2 * len(self.pairs), len(boot) == 2 * len(self.pairs))
+        ok = reality['p_value'].between(0, 1).all() and len(reality) == 4
+        self.add("Reality Check rows (2 blocks x 2 benchmarks), p-values in [0, 1]", len(reality), 4, ok)
 
         missing = [f for f in ['cumulative_return_test', 'cumulative_return_validation', 'drawdowns_test', 'pca_vs_full_test',
                                'turnover_test', 'decile_returns_test', 'cost_sensitivity_test', 'rank_correlation_test',
@@ -350,17 +384,20 @@ if __name__ == '__main__':
 
     '''
     3. Prediction quality: monthly rank correlation of score and realised return (Newey-West t), R squared,
-       and the decile sort. Then the paired block bootstrap of the differences in net return.
+       and the decile sort. Then the paired block bootstrap of the differences in net return, and White's
+       Reality Check, which asks whether the best model beats the benchmark once the choice of the best is
+       accounted for.
     '''
     rank = ev.rank_correlation()
     ev.decile_returns()
     boot = ev.bootstrap()
+    reality = ev.reality_check()
 
     '''
     4. Figures and checks.
     '''
     ev.figures()
-    checks = ev.run_checks(rank, boot)
+    checks = ev.run_checks(rank, boot, reality)
     if not checks['passed'].all():
         raise SystemExit('Step 09 checks failed: see outputs/tables/step09_checks.csv')
     ev.log.info(Color.apply('Step 09 done: all checks pass', Color.GREEN))

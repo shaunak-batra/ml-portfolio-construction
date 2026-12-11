@@ -316,3 +316,21 @@ Goal: one public repository that holds everything needed, contains no WRDS data,
 - `README.md` rewritten as the entry point: question, result, setup in five steps, layout, steps. The check after a rebuild is that `git status` shows no changed files.
 - The planned owner labels were taken out of README and `update.md`, because they described the plan, not the work. `docs/00_project_rules.md` keeps the plan labelled as a plan. The report's contributions section must state what each person actually did.
 - Course files the docs mention (`../Course Projects/project desc.pdf`, `../Python Code/`) are marked as outside the repository. They are course material and are not published.
+
+## Dec 10: code review against the course material; White's Reality Check added
+
+The code was reviewed again against the professor's lectures (his own decks: 1-2 foundations, 2-1 regularization and bias-variance, 3-1 ridge, 4-1 trees, 7 network design and evaluation, 9-1 unsupervised learning; plus the course decks on ensembles (4-3) and PCA (12)) and the syllabus. Nothing changes a feature, a setting, a date or a test-year number: every score file, return and result table was rebuilt byte-identical. What changed:
+
+| Change | Why (course source) |
+|---|---|
+| `reality_check.csv`: White's Reality Check, the best of the four models vs the universe, and the best of the three others vs ridge, on validation and test | The syllabus lists it among the metrics; Lecture 1-2: "Count how many things you tried before you believe the one that worked." |
+| Step 07 check: boosting refitted with a second random seed gives identical scores | Lecture 7: "Repeat promising configurations with several random seeds." Our boosting has no row sampling and no early stopping, so it uses no randomness; the check proves it. |
+| Step 07 `--freeze` refuses to overwrite `frozen_settings.yaml` | Lecture 7: "Freeze the design before using the test set." The freeze happens once. |
+| Step 01 check: no daily return of -100% or less | Steps 03, 05 and 08 compound returns as log(1 + r), which such a return would break. None exists (lowest -94%). |
+| Step 09 checks read the month counts from the calendar instead of typing 45 and 117 | Project rule: no hard-coded numbers. |
+| `Metrics.block_indices`: one moving-block sampler shared by the paired bootstrap and the Reality Check, with a clear error for a series shorter than one block | Same draws as before (verified identical). |
+| Names: the rank correlation is the rank information coefficient (IC), the annual return is the CAGR | The syllabus's own terms. |
+
+Reality Check results (test): best model vs the universe is boosting_pca, -1.4% a year, p = 0.98; best model vs ridge is boosting_pca, +0.7% a year, p = 0.27. On the validation years boosting vs ridge gives p = 0.052, the years the settings were tuned on, and the edge did not carry over to the test years.
+
+Security sweep of every tracked file: no credentials, paths or emails; YAML read with `safe_load`; no `eval`, `exec` or `pickle`; the two `subprocess` calls take fixed argument lists without a shell.

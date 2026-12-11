@@ -58,18 +58,44 @@ class Metrics():
         return 1 - ((y - yhat) ** 2).sum() / (y ** 2).sum()
 
     @staticmethod
+    def block_indices(n, block, n_draws, rng):
+        '''
+        Moving-block bootstrap: each draw strings together random blocks of `block` consecutive months and cuts
+        the result to n months, so the autocorrelation inside a block is kept.
+        Output: int array (n_draws x n) of row positions
+        '''
+        if n < block:
+            raise ValueError(f'{n} months is shorter than one bootstrap block of {block} months')
+        starts = rng.integers(0, n - block + 1, (n_draws, int(np.ceil(n / block))))
+        return (starts[:, :, None] + np.arange(block)).reshape(n_draws, -1)[:, :n]
+
+    @staticmethod
     def paired_block_bootstrap(a, b, block=6, n_draws=5000, seed=42):
         '''
         Bootstrap the difference in mean return between strategy a and b (same dates), resampling
         blocks of `block` months to keep autocorrelation.
         Output: (observed mean difference, share of draws below zero, 2.5% and 97.5% percentiles of the draws)
         '''
-        rng = np.random.default_rng(seed)
         d = (np.asarray(a) - np.asarray(b))
-        n = len(d)
-        starts_n = int(np.ceil(n / block))
-        offsets = np.arange(block)
-        starts = rng.integers(0, n - block + 1, (n_draws, starts_n))
-        means = d[(starts[:, :, None] + offsets).reshape(n_draws, -1)[:, :n]].mean(axis=1)
+        idx = Metrics.block_indices(len(d), block, n_draws, np.random.default_rng(seed))
+        means = d[idx].mean(axis=1)
         lo, hi = np.percentile(means, [2.5, 97.5])
         return d.mean(), (means < 0).mean(), lo, hi
+
+    @staticmethod
+    def reality_check(strategies, bench, block=6, n_draws=5000, seed=42):
+        '''
+        White's (2000) Reality Check for data snooping. Null hypothesis: no strategy in the set beats the
+        benchmark. The statistic is the best mean excess return, scaled by sqrt(n); the bootstrap recentres every
+        strategy's excess return at zero (the null) and records the best of the set in each draw, so the p-value
+        accounts for having picked the best of several strategies. Moving blocks as in paired_block_bootstrap.
+        Input: strategies (DataFrame, dates x strategies), bench (Series, same dates)
+        Output: (name of the best strategy, its mean monthly excess return, p-value)
+        '''
+        d = strategies.sub(bench, axis=0).to_numpy()
+        n = len(d)
+        mean = d.mean(axis=0)
+        stat = np.sqrt(n) * mean.max()
+        idx = Metrics.block_indices(n, block, n_draws, np.random.default_rng(seed))
+        boot = np.sqrt(n) * (d[idx].mean(axis=1) - mean).max(axis=1)
+        return strategies.columns[int(mean.argmax())], float(mean.max()), float((boot >= stat).mean())

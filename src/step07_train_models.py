@@ -196,7 +196,10 @@ class ModelTrainer():
                                     f"the simplest setting wins", 'models': self.chosen}, f, sort_keys=False)
 
     def freeze(self):
-        '''Write frozen_settings.yaml from this validation run, with the date and the git commit it came from.'''
+        '''Write frozen_settings.yaml from this validation run, with the date and the git commit it came from.
+        Refuses if the file exists: the freeze happens once and is never rewritten.'''
+        if (TABLES / 'frozen_settings.yaml').exists():
+            raise SystemExit('frozen_settings.yaml exists: the settings are already frozen and are never rewritten')
         commit = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()
         with open(TABLES / 'frozen_settings.yaml', 'w') as f:
             yaml.safe_dump({'frozen_on': str(pd.Timestamp.today().date()), 'from_commit': commit,
@@ -296,13 +299,28 @@ class ModelTrainer():
         out.round(6).to_csv(TABLES / 'shuffled_target_test.csv', index=False)
         return out['mean_rank_corr'].mean()
 
+    def seed_check(self):
+        '''
+        Boosting (picked setting) refitted at the first validation refit with a second random seed. With no row
+        sampling and no early stopping (and fewer training rows than the binning subsample) the trees use no
+        randomness, so the scores must not change: repeating over seeds cannot change the result.
+        Output: the largest absolute difference between the two sets of scores
+        '''
+        s = (self.frozen or self.chosen)['boosting']
+        X, y = self.panel[self.num + self.dum], self.panel['y_fit'].to_numpy()
+        fit_date, train, scored = self.fits['validation'][0]
+        seed = self.cfg['project']['seed']
+        preds = [Models.make_model('boosting', self.num, self.dum, params=s['params'], seed=k)
+                 .fit(X[train], y[train]).predict(X[scored]) for k in (seed, seed + 1)]
+        return float(np.abs(preds[0] - preds[1]).max())
+
     # ------------------------------------------------------------------ checks
 
     def add(self, name, value, limit, passed):
         '''Record one check line.'''
         self.checks.append({'check': name, 'value': value, 'limit': limit, 'passed': bool(passed)})
 
-    def run_checks(self, blocks, shuffled):
+    def run_checks(self, blocks, shuffled, seed_diff):
         '''Output: step07_checks.csv'''
         n_boost = len(self.candidates('boosting'))
         self.add('Boosting combinations tried', n_boost, '<= 8', n_boost <= 8)
@@ -331,6 +349,8 @@ class ModelTrainer():
         lim = self.cfg['checks']['shuffled_target_max_rank_corr']
         self.add(f"Shuffled target: mean validation rank corr over {self.mcfg['shuffle_seeds']} seeds",
                  round(shuffled, 4), f'|x| < {lim}', abs(shuffled) < lim)
+
+        self.add('Boosting refitted with a second random seed: largest score difference', seed_diff, '0', seed_diff == 0)
 
         checks = pd.DataFrame(self.checks)
         checks.to_csv(TABLES / 'step07_checks.csv', index=False)
@@ -383,11 +403,13 @@ if __name__ == '__main__':
 
     '''
     5. Final scores with the chosen (before the freeze) or frozen (after it) settings, then the checks, including
-       a model fitted on a shuffled target, whose scores must not predict anything.
+       a model fitted on a shuffled target, whose scores must not predict anything, and boosting refitted with a
+       second random seed, whose scores must not change.
     '''
     trainer.save_scores(blocks)
     shuffled = trainer.shuffled_target_test()
-    checks = trainer.run_checks(blocks, shuffled)
+    seed_diff = trainer.seed_check()
+    checks = trainer.run_checks(blocks, shuffled, seed_diff)
     if not checks['passed'].all():
         raise SystemExit('Step 07 checks failed: see outputs/tables/step07_checks.csv')
     trainer.log.info(Color.apply(f'Step 07 done: all checks pass, scored {blocks}', Color.GREEN))

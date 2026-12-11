@@ -1,0 +1,5 @@
+block,benchmark,strategies,months,best,best_mean_excess_x12,p_value
+validation,universe_ew,ridge ridge_pca boosting boosting_pca,47,boosting,-0.015,0.987
+validation,ridge,ridge_pca boosting boosting_pca,47,boosting,0.0344,0.0518
+test,universe_ew,ridge ridge_pca boosting boosting_pca,119,boosting_pca,-0.014,0.9764
+test,ridge,ridge_pca boosting boosting_pca,119,boosting_pca,0.0073,0.2734

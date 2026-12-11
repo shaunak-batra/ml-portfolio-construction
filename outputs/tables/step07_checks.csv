@@ -11,3 +11,4 @@ boosting: dates where all scores are equal,0,0,True
 boosting_pca: dates where all scores are equal,0,0,True
 Re-run of the validation tuning picks the frozen settings,True,True,True
 Shuffled target: mean validation rank corr over 10 seeds,0.0115,|x| < 0.02,True
+Boosting refitted with a second random seed: largest score difference,0.0,0,True
