@@ -1,6 +1,6 @@
 # Project update: where we are and how to continue
 
-Last updated: Thursday, December 10, 2026. Read this first, then `docs/00_project_rules.md` (project rules) and `docs/02_final_proposal.md` (the full design).
+Last updated: Thursday, December 10, 2026. Read this first, then `docs/00_project_rules.md` (the rules we agreed) and `docs/02_final_proposal.md` (the full design).
 
 ## 1. Status in one look
 
@@ -9,7 +9,7 @@ Last updated: Thursday, December 10, 2026. Read this first, then `docs/00_projec
 | Design, data pull, data audit | Done (Dec 2) |
 | Step 0: environment, repository layout, code style | Done (Dec 5) |
 | Step 01: clean every raw table | Done (Dec 5), all 12 checks pass |
-| Open questions | All settled Dec 6 with the suggested answers, now settings in `config.yaml` (log: `docs/03_history_and_decisions.md`) |
+| Open questions | All settled Dec 6; each answer is a setting in `config.yaml` (log: `docs/03_history_and_decisions.md`) |
 | Step 02: universe and calendar | Done (Dec 6), all 10 checks pass. 300 signals (train 129, validation 45, test 117); universe 381 to 420 stocks, mean 405 |
 | Step 03: price features | Done (Dec 10), all 8 checks pass. 121,534 rows; truncated-history test exact; missing: beta 1.5%, resid_mom 0.7%, others 0% |
 | Step 04: fundamental features | Done (Dec 10), all 9 checks pass. 99.7% of rows linked; truncated-history test exact on all 300 dates; missing at most 5.4% (accruals) |

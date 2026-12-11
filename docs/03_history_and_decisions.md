@@ -1,23 +1,23 @@
 # 03. History and decisions: how we got here
 
-A plain account of the project from the first plans to the state of the repository on the night of Wednesday, December 2, 2026. It explains why each choice was made so nobody reopens a settled question by accident. The design itself is in `02_final_proposal.md`.
+Our running log of the project, from the first plans (Nov 19) to submission (Dec 10). We started it on the night of December 2 and added a section each time a step finished. For each choice it records what we knew at that point and why we chose as we did, so that neither of us reopens a settled question by accident and so the reasoning can be explained later. The design itself is in `02_final_proposal.md`.
 
 ## People and course
-- Shaunak, MS Financial Engineering student at NYU Tandon, and one teammate.
+- Two students: Shaunak (MS Financial Engineering, NYU Tandon) and his teammate.
 - Course FRE-GY 7773 (machine learning for financial engineering), Prof. Andrey Itkin. The project is worth 40% of the grade.
 - Deadline: December 10, 2026. The presentation date is not confirmed.
-- Both want a project that is efficient and high impact, not over-engineered. The scope should be the smallest design that answers the brief honestly and can be defended.
+- We agreed early that we wanted a project that is efficient and high impact, not over-engineered: the smallest design that answers the brief honestly and that we can defend line by line in front of the professor.
 
 ## Starting material
-Three plans already existed, all drafted in ChatGPT, plus the brief.
+When we sat down to merge our ideas, three plans already existed, all drafted with ChatGPT, plus the brief.
 1. The brief (`project desc.pdf`, summarized in `01_assignment_brief.md`).
 2. Shaunak's own plan: `ML_Portfolio_Construction_Project_Plan.pdf` (11 pages, Nov 19) and `ML_Portfolio_Construction_Build_Guide.pdf` (37 pages, Nov 21). Both are in our planning folder outside the repository.
 3. The teammate's plan: `Project_Setup.pdf` (11 pages) and a longer 39-page Project Plan. Their content is absorbed into the final proposal; they are not stored in this folder.
 
-The first job (done) was to read all of that, including the shared ChatGPT conversation, and align the two sets of ideas into one plan.
+Our first job was to read all of that, including the shared ChatGPT conversation, and merge the two sets of ideas into one plan.
 
 ## What was wrong with the first plans
-The guide and the teammate's plan were over-scoped for a project due in about two weeks. They proposed 30 to 36 features, short interest, market regime variables, a start date in 1990, and many optional extras. Each extra feature adds data work, missing values and another way to leak the future. The merged plan keeps what the brief demands and cuts the rest.
+Reading the two plans side by side, we saw that both were over-scoped for a project due in about two weeks. Together they proposed 30 to 36 features, short interest, market regime variables, a start date in 1990, and many optional extras. Our reasoning was that each extra feature adds data work, missing values and one more way to leak the future, while the brief grades a clean, honest comparison rather than a long feature list. So the merged plan keeps what the brief demands and cuts the rest.
 
 ## Decisions log
 | Topic | Decision | Reason | Rejected |
@@ -38,17 +38,17 @@ The guide and the teammate's plan were over-scoped for a project due in about tw
 | Honesty | Five automatic leakage tests, freeze before the test years, bootstrap for small gaps, report what did not work | The brief grades honest reporting and leak-free construction. | |
 
 ## The universe question (S&P 500 versus 1,000 stocks)
-The plan first used the 1,000 largest US stocks and a top 10% portfolio. Shaunak asked whether the brief allowed the S&P 500, which it does (it names the S&P 500 as a common choice). Two options were laid out in tables (page 3 of the PDF). The S&P 500 was recommended and chosen because:
+Our first merged plan used the 1,000 largest US stocks and a top 10% portfolio. We then checked whether the brief allows the S&P 500, and it does (it names the S&P 500 as a common choice). We laid out the two options side by side (page 3 of the plan PDF) and chose the S&P 500 because:
 - it is lighter, the brief names it, and a grader will not question it;
 - the membership table gives survivorship-free universes directly and the S&P 500 index is a ready benchmark;
 - the 1,000-stock option needs a bigger pull and a custom universe to defend, with fewer fundamentals and more cost uncertainty.
-The data later pulled by the teammate contains daily data only for the 1,239 S&P 500 stocks, so the 1,000-stock option is no longer possible anyway. Top 20% is the portfolio rule for the S&P 500 (about 80 to 100 stocks).
+The WRDS pull the teammate made later holds daily data only for the 1,239 S&P 500 stocks, so the 1,000-stock option is no longer possible anyway. With about 400 eligible stocks, top 20% (about 80 to 100 stocks) keeps roughly the number of names that top 10% of 1,000 stocks would have held, so we moved the portfolio rule to top 20%.
 
 ## Data access (how the data was obtained)
-The plan assumed WRDS through NYU. Facts established along the way: a personal WRDS account takes 5 to 10 business days; the NYU Day Pass works only on wired computers in Bobst Library or the Stern buildings; module access at NYU is not guaranteed; Compustat's S&P index tables were removed in July 2020. Fallbacks that were listed but are not needed now: the 500 largest stocks by market value, GitHub membership lists with yfinance (keeps survivorship bias), the Bloomberg terminal in the Tandon Data Lab. The teammate pulled everything and saved it as the original files, now stored as parquet in `data_final/` (see `04_data_audit.md`). We do not know which access route he used, and it does not matter now.
+We planned on WRDS through NYU. What we learned along the way: a personal WRDS account takes 5 to 10 business days; the NYU Day Pass works only on wired computers in Bobst Library or the Stern buildings; module access at NYU is not guaranteed; Compustat's S&P index tables were removed in July 2020. Fallbacks that were listed but are not needed now: the 500 largest stocks by market value, GitHub membership lists with yfinance (keeps survivorship bias), the Bloomberg terminal in the Tandon Data Lab. The teammate pulled everything and saved it as the original files, now stored as parquet in `data_final/` (see `04_data_audit.md`). We do not know which access route he used, and it does not matter now.
 
 ## The third model question
-The teammate asked whether we only want one flexible model. The answer: two models (ridge and boosting) each with and without PCA, so four combinations. A third model was considered and kept out of the core: it would behave like boosting, adds chances of a lucky result in a noisy problem, and costs time we do not have. A cheap average of ridge and boosting scores is allowed as one extra strategy, and a small neural net only after the December 7 freeze if everything else is done.
+On Dec 1 the teammate raised whether one flexible model would be enough. We settled on two models (ridge and boosting), each with and without PCA, so four combinations: ridge is the linear baseline the brief asks for, boosting is the flexible model, and the 2 by 2 layout answers "does ML beat linear" and "does PCA help" with the same runs. We considered a third model and kept it out of the core: it would behave like boosting, every extra model is one more chance of a lucky result in a noisy problem, and it costs time we did not have. A cheap average of ridge and boosting scores is allowed as one extra strategy, and a small neural net only after the December 7 freeze if everything else is done.
 
 ## Deliverables produced so far
 - `ML_Portfolio_Project_Plan_Simple.pdf` (v1, 5 pages) and `ML_Portfolio_Project_Plan_v2.pdf` (9 pages) in our planning folder outside the repository. The v2 copy is in this folder at `docs/`. It has the S&P 500 universe, top 20%, December 10 schedule, data table, two universe-option tables, full feature table, methodology, 2 by 2 models, sleeve diagram, metrics, Gantt chart, day-by-day roadmap for each person, cut order and checklist.
@@ -57,9 +57,9 @@ The teammate asked whether we only want one flexible model. The answer: two mode
 - The data audit (December 2), in `04_data_audit.md`.
 
 ## Timeline
-- Nov 19 to 21: Shaunak's plan and build guide drafted in ChatGPT. The teammate drafted his own.
-- Nov 30: plans merged. The v1 PDF and then the v2 PDF (revised Nov 30) were created and v2 was sent to the teammate that night.
-- Dec 1: the teammate read it and asked whether we use only one flexible model (answer: two models, with and without PCA, see above).
+- Nov 19 to 21: Shaunak drafted his plan and build guide with ChatGPT; the teammate drafted his own.
+- Nov 30: we merged the plans. Shaunak wrote the v1 PDF and then the v2 PDF (revised Nov 30) and sent v2 to the teammate that night.
+- Dec 1: the teammate read it and we discussed whether one flexible model is enough (decision: two models, with and without PCA, see above).
 - Dec 2: the teammate's WRDS files finished downloading (file timestamps are the afternoon of Dec 2). They were then converted to parquet in `data_final/` without any cleaning, and the original files were moved out of the project to `../DATA_backup`. Code skeleton built. Data audited. Project moved into this folder (`ML Project Final`).
 
 ## Where things stand (night of Dec 2)
@@ -73,12 +73,12 @@ Not done (nothing below exists yet):
 
 Next steps, in order: step 01, step 02 (gate G1), then steps 03 to 06 (gate G2). Schedule and gates are in `02_final_proposal.md` section 16.
 
-## Open items (awaiting the team)
-- Presentation date and format (not confirmed). Suggest confirming with Prof. Itkin.
+## Open items on Dec 2 (how each was settled is in the later sections)
+- Presentation date and format (not confirmed). To confirm with Prof. Itkin.
 - Whether either of us already has code or data beyond what is in `data_final/`.
 - Whether to keep the optional earnings features (data supports them: I/B/E/S covers 99.6 to 100% of members).
-- Final ownership split is as in the roadmaps, but the teammate pulled all the data, so step 01 is shared.
-- The Docs spec artifact is outdated and can be updated to match the S&P 500 design if the team wants one live doc.
+- Who writes which step. The roadmaps had a plan; the teammate had pulled all the data, so step 01 was to be shared. (In the end Shaunak wrote the code for every step; see `00_project_rules.md`.)
+- The online spec document is outdated; this folder replaces it.
 
 ## Conventions the team agreed
 - One person per file at a time. Settings live in `config.yaml`. Raw data in `data_final/` is never edited.
@@ -101,7 +101,7 @@ Decisions taken while writing step 01 (all settings are in `config.yaml` under `
 | Check results | Equal-weighted members vs CRSP EW index: corr 0.999996 (11.42% vs 11.45% a year). Value-weighted with previous-day cap vs CRSP VW: corr 1.0 (10.4% both). 498 to 508 members a day. | Proves the membership table and the returns line up. |
 
 ## Dec 6: open questions settled, step 02 (universe and calendar) done
-All suggested answers from `update.md` were agreed. Each is a setting in `config.yaml`.
+Before writing step 02 we went through the open questions listed in `update.md` and agreed an answer to each. We wrote each answer down as a setting in `config.yaml`, so that the choice is visible, made once, and cannot drift between steps.
 | Topic | Decision | Setting |
 |---|---|---|
 | Late report dates | Keep rdq when it is more than 180 days late (no look-ahead) | `cleaning.late_rdq_rule: rdq` |
@@ -206,7 +206,7 @@ Checked every file in `src/`, `run_all.py`, `config.yaml` and the notebooks agai
 | Docstrings | His methods use `Input:` / `Output:` where useful. | Added the missing method docstrings (step 06: `add`, `load_inputs`, `test_random_scores`, `save`; step 08: `block_scores`, `add`). |
 | `src/lib/` | Classes of `@staticmethod`s, like `Plots` / `Plots2D`. `src/common.py` stays a module of plain functions, like his `utils/dataManager.py`. | None. |
 | Logging | Every message goes through `Logger` / `Color.apply`, except `run_all.py`, which used `print`. | `run_all.py` now logs with the course logger and has a prose block like his driver files. |
-| Comments | No comment says who did what, except two config.yaml lines. | Removed "Shaunak" / "teammate" from config.yaml; fixed the winsorize comment (y_fit is used only to fit models). |
+| Comments | No comment says who did what, except two config.yaml lines. | Removed the owner names from config.yaml; fixed the winsorize comment (y_fit is used only to fit models). |
 | PCA | The lecture centres the data and keeps the top eigenvectors of the covariance matrix; sklearn PCA does the same on the training rows. Our features share one scale (-0.5..0.5), so covariance PCA needs no extra scaling. | None. |
 | Project description | All graded points are covered or planned; the restated-Compustat limitation stays a report item. | None. |
 

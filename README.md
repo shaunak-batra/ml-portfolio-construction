@@ -82,7 +82,7 @@ Tested on macOS with Python 3.12. The whole run takes about 2 minutes and needs 
 | `notebooks/` | For looking only. They never produce numbers the scripts do not. |
 | `docs/` | Assignment brief, design, decision log, data audit and the plan PDF. |
 | `update.md` | Status, every number so far, and what is left. |
-| `docs/00_project_rules.md` | Project rules: code style, frozen design, data rules. |
+| `docs/00_project_rules.md` | The rules we agreed and why: frozen design, code style, data rules. |
 
 ## The nine steps
 

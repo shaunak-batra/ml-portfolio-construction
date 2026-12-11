@@ -489,7 +489,10 @@ class Tuning(Scene):
         r = r.sort_values('alpha')
         keep = VGroup(title)
         self.play(*[FadeOut(mob) for mob in self.mobjects if mob not in keep], run_time=0.7)
-        t2 = label('Ridge: the strongest penalty in the grid wins', 30, weight=BOLD).move_to(title)
+        t2 = label('Ridge: the validation IC improves as the penalty grows', 30, weight=BOLD).move_to(title)
+        plan = pd.read_csv(TABLES / 'refit_plan.csv', parse_dates=['fit_date'])
+        rows = plan.loc[plan['fit_date'] < pd.Timestamp(cfg['dates']['test'][0]), 'train_rows']
+        diag = (rows.min() / 12, rows.max() / 12)     # rank-scaled features have variance 1/12, so X'X diagonal ~ rows / 12
         self.play(Transform(title, t2), run_time=0.6)
         ylo, yhi = r['mean_rank_corr'].min() - 0.0005, r['mean_rank_corr'].max() + 0.0005
         px = lambda i: -4.5 + i * 2.0
@@ -502,8 +505,10 @@ class Tuning(Scene):
         self.play(FadeIn(xs), ShowCreation(path), LaggedStartMap(FadeIn, dots, lag_ratio=0.2), run_time=1.6)
         self.play(FadeIn(vals), run_time=0.6)
         why = VGroup(
-            label('Larger alpha: more bias, less variance (Lecture 2). With a weak signal, shrinking hard helps most.', 19),
-            label('The pick sits at the edge of the grid: the validation data favour the model that predicts least.', 19, INK2),
+            label('Larger alpha: more bias, less variance (Lecture 2). Here more shrinkage gave a better validation IC.', 19),
+            label(f"The pick is the edge of the grid, and still light shrinkage: X'X has diagonal near {diag[0]:,.0f} to "
+                  f"{diag[1]:,.0f}.", 19, INK2),
+            label('The grid was written before tuning and was not widened after seeing the validation years.', 19, INK2),
         ).arrange(DOWN, buff=0.16).move_to([0, -2.95, 0])
         self.play(FadeIn(why, shift=UP * 0.15), run_time=1)
         self.wait(4.5)
