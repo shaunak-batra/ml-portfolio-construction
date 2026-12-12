@@ -2,6 +2,7 @@
 DATA_backup/
 build/interim/*
 build/processed/*
+build/robustness_share_class/
 outputs/predictions/*
 !**/.gitkeep
 __pycache__/

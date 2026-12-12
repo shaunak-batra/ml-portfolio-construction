@@ -22,6 +22,9 @@ Outputs:  outputs/tables/performance.csv          per strategy and block: annual
           outputs/tables/score_exposure_summary.csv  per model and block: how closely the exposures follow the
                                                   training-period and the same-block feature rank correlations
           outputs/tables/ridge_coefficients.csv   ridge (no PCA) coefficient of each feature at every refit
+          outputs/tables/return_dispersion.csv    per signal date: spread (standard deviation) of the realised 3-month
+                                                  demeaned returns across members, and its percentile among all dates
+          outputs/tables/return_dispersion_summary.csv  the same, averaged per block
           outputs/tables/bootstrap_tests.csv     paired block bootstrap of monthly net return differences
           outputs/tables/reality_check.csv        White's Reality Check: does the best model beat the benchmark once
                                                   the choice of the best among several is accounted for?
@@ -76,6 +79,7 @@ class Evaluator():
     feat_ic:    pd.DataFrame    = None      # per feature and block: mean monthly rank correlation with y_demeaned
     exposure:   pd.DataFrame    = None      # per model, block and feature: mean monthly rank correlation of score and feature
     ridgeDiff:  float           = None      # largest gap between the refitted ridge and the stored step 07 scores
+    dispersion: pd.DataFrame    = None      # per signal date: spread of the realised 3-month demeaned returns
     checks:     list            = None
 
     def __init__(self):
@@ -321,6 +325,26 @@ class Evaluator():
         self.log.info(Color.apply(f'ridge coefficients x 1000 at each refit (refits match the stored scores to '
                                   f'{self.ridgeDiff:.1e}):\n' + (out * 1000).round(1).to_string(), Color.BLUE))
 
+    def return_dispersion(self):
+        '''
+        How far apart the members' returns were: on each signal date, the cross-sectional standard deviation of
+        the realised 3-month demeaned return, and its percentile rank among all signal dates. When returns are
+        close together, even a perfect ranking earns little, so this is context for each block's results.
+        Output: return_dispersion.csv (one row per signal date), return_dispersion_summary.csv (per block)
+        '''
+        panel = load(PROCESSED, 'panel.parquet')[['date', 'split', 'y_demeaned']].dropna(subset=['y_demeaned'])
+        out = panel.groupby('date').agg(block=('split', 'first'), stocks=('y_demeaned', 'size'),
+                                         dispersion=('y_demeaned', 'std')).reset_index()
+        out['pct_rank'] = out['dispersion'].rank(pct=True)
+        self.dispersion = out
+        out.round(4).to_csv(TABLES / 'return_dispersion.csv', index=False)
+        summ = out.groupby('block').agg(months=('date', 'size'), mean_dispersion=('dispersion', 'mean'),
+                                        median_dispersion=('dispersion', 'median'), mean_pct_rank=('pct_rank', 'mean'))
+        summ = summ.reindex(['train', 'gap', 'validation', 'test']).dropna(how='all')
+        summ.round(4).to_csv(TABLES / 'return_dispersion_summary.csv', index_label='block')
+        self.log.info(Color.apply('spread of 3-month demeaned returns across members, by block:\n' +
+                                  summ.round(3).to_string(), Color.BLUE))
+
     # ------------------------------------------------------------------ significance
 
     def bootstrap(self):
@@ -452,6 +476,11 @@ class Evaluator():
                  n_exp == 2 * len(MODELS) * n_feat)
         self.add('Ridge refits reproduce the stored step 07 scores (max abs diff)', f'{self.ridgeDiff:.1e}', '< 1e-9',
                  self.ridgeDiff < 1e-9)
+        blocks = ['train', 'validation', 'test']
+        n_disp = int(self.dispersion['block'].isin(blocks).sum())
+        n_dates = int(self.calendar['block'].isin(blocks).sum())
+        self.add('Return dispersion: one value per signal date (train, validation, test)', n_disp, n_dates,
+                 n_disp == n_dates)
         self.add('Bootstrap comparisons (2 blocks)', len(boot), 2 * len(self.pairs), len(boot) == 2 * len(self.pairs))
         ok = reality['p_value'].between(0, 1).all() and len(reality) == 4
         self.add("Reality Check rows (2 blocks x 2 benchmarks), p-values in [0, 1]", len(reality), 4, ok)
@@ -496,7 +525,8 @@ if __name__ == '__main__':
        and the decile sort. Each feature alone as a score, per block, shows which relations the models learned
        in the training years still held later. The rank correlation of each model's scores with each feature
        shows what the models bet on, and the ridge coefficients at every refit show how those bets moved over
-       time. Then the paired block bootstrap of the differences in net return, and White's
+       time. The spread of returns across members on each date shows how much any ranking could have earned
+       then. Then the paired block bootstrap of the differences in net return, and White's
        Reality Check, which asks whether the best model beats the benchmark once the choice of the best is
        accounted for.
     '''
@@ -505,6 +535,7 @@ if __name__ == '__main__':
     ev.feature_rank_corr()
     ev.score_exposure()
     ev.ridge_coefficients()
+    ev.return_dispersion()
     boot = ev.bootstrap()
     reality = ev.reality_check()
 

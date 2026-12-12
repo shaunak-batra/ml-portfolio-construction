@@ -1,0 +1,104 @@
+section,measure,model,block,frozen,share_class_fix
+coverage,share of stock-months with a larger firm cap,all,train,0.0,0.0432
+coverage,stocks per month with a larger firm cap,all,train,0.0,17.4
+coverage,stocks with a larger firm cap at least once,all,train,0,76
+coverage,share of stock-months with a larger firm cap,all,validation,0.0,0.0521
+coverage,stocks per month with a larger firm cap,all,validation,0.0,21.4
+coverage,stocks with a larger firm cap at least once,all,validation,0,33
+coverage,share of stock-months with a larger firm cap,all,test,0.0,0.0421
+coverage,stocks per month with a larger firm cap,all,test,0.0,17.1
+coverage,stocks with a larger firm cap at least once,all,test,0,43
+coverage,share of stock-months with a larger firm cap,all,all,0.0,0.0443
+coverage,stocks per month with a larger firm cap,all,all,0.0,18.0
+coverage,stocks with a larger firm cap at least once,all,all,0,107
+coverage,median rank shift of book_to_market in changed stock-months (percentile points),all,all,0.0,6.5
+coverage,median rank shift of earnings_yield in changed stock-months (percentile points),all,all,0.0,10.2
+coverage,median rank shift of sales_to_price in changed stock-months (percentile points),all,all,0.0,6.9
+results,annual net return (base cost),ridge,validation,0.0779,0.0758
+results,annual net return (base cost),ridge_pca,validation,0.0856,0.0836
+results,annual net return (base cost),boosting,validation,0.1176,0.1219
+results,annual net return (base cost),boosting_pca,validation,0.1054,0.1047
+results,annual net return (base cost),universe_ew,validation,0.1355,0.1355
+results,annual net return (base cost),ridge,test,0.0976,0.0978
+results,annual net return (base cost),ridge_pca,test,0.0984,0.098
+results,annual net return (base cost),boosting,test,0.0923,0.0906
+results,annual net return (base cost),boosting_pca,test,0.1054,0.1028
+results,annual net return (base cost),universe_ew,test,0.124,0.124
+results,mean monthly rank IC,ridge,validation,-0.0294,-0.0299
+results,mean monthly rank IC,ridge_pca,validation,-0.0235,-0.0237
+results,mean monthly rank IC,boosting,validation,0.004,0.0048
+results,mean monthly rank IC,boosting_pca,validation,-0.0091,-0.0035
+results,mean monthly rank IC,ridge,test,-0.012,-0.0116
+results,mean monthly rank IC,ridge_pca,test,-0.0116,-0.011
+results,mean monthly rank IC,boosting,test,-0.0249,-0.0254
+results,mean monthly rank IC,boosting_pca,test,-0.0125,-0.0137
+results,rank IC Newey-West t,ridge,validation,-1.3224,-1.3344
+results,rank IC Newey-West t,ridge_pca,validation,-1.0044,-0.9996
+results,rank IC Newey-West t,boosting,validation,0.2492,0.3037
+results,rank IC Newey-West t,boosting_pca,validation,-0.4361,-0.1778
+results,rank IC Newey-West t,ridge,test,-0.9548,-0.9234
+results,rank IC Newey-West t,ridge_pca,test,-0.9331,-0.8781
+results,rank IC Newey-West t,boosting,test,-2.0748,-2.1012
+results,rank IC Newey-West t,boosting_pca,test,-1.0602,-1.1358
+results,Reality Check p-value (best model),vs universe_ew,validation,0.987 (boosting),0.9698 (boosting)
+results,Reality Check p-value (best model),vs ridge,validation,0.0518 (boosting),0.0166 (boosting)
+results,Reality Check p-value (best model),vs universe_ew,test,0.9764 (boosting_pca),0.9876 (boosting_pca)
+results,Reality Check p-value (best model),vs ridge,test,0.2734 (boosting_pca),0.4126 (boosting_pca)
+results,bootstrap: mean annual net difference,boosting - ridge,validation,0.0344,0.0406
+results,bootstrap: Holm-adjusted p-value,boosting - ridge,validation,0.536,0.2772
+results,bootstrap: mean annual net difference,boosting_pca - ridge_pca,validation,0.0173,0.0181
+results,bootstrap: Holm-adjusted p-value,boosting_pca - ridge_pca,validation,0.536,0.8288
+results,bootstrap: mean annual net difference,ridge_pca - ridge,validation,0.007,0.0071
+results,bootstrap: Holm-adjusted p-value,ridge_pca - ridge,validation,0.6944,0.8288
+results,bootstrap: mean annual net difference,boosting_pca - boosting,validation,-0.0101,-0.0154
+results,bootstrap: Holm-adjusted p-value,boosting_pca - boosting,validation,1.0,0.8656
+results,bootstrap: mean annual net difference,ridge - universe_ew,validation,-0.0494,-0.0514
+results,bootstrap: Holm-adjusted p-value,ridge - universe_ew,validation,0.2552,0.2772
+results,bootstrap: mean annual net difference,ridge_pca - universe_ew,validation,-0.0424,-0.0443
+results,bootstrap: Holm-adjusted p-value,ridge_pca - universe_ew,validation,0.6944,0.8288
+results,bootstrap: mean annual net difference,boosting - universe_ew,validation,-0.015,-0.0108
+results,bootstrap: Holm-adjusted p-value,boosting - universe_ew,validation,1.0,0.8656
+results,bootstrap: mean annual net difference,boosting_pca - universe_ew,validation,-0.0251,-0.0262
+results,bootstrap: Holm-adjusted p-value,boosting_pca - universe_ew,validation,1.0,0.8656
+results,bootstrap: mean annual net difference,ridge - momentum_12_1,validation,-0.082,-0.084
+results,bootstrap: Holm-adjusted p-value,ridge - momentum_12_1,validation,0.2112,0.2112
+results,bootstrap: mean annual net difference,ridge_pca - momentum_12_1,validation,-0.0751,-0.0769
+results,bootstrap: Holm-adjusted p-value,ridge_pca - momentum_12_1,validation,0.5472,0.558
+results,bootstrap: mean annual net difference,boosting - momentum_12_1,validation,-0.0476,-0.0434
+results,bootstrap: Holm-adjusted p-value,boosting - momentum_12_1,validation,1.0,0.8656
+results,bootstrap: mean annual net difference,boosting_pca - momentum_12_1,validation,-0.0577,-0.0588
+results,bootstrap: Holm-adjusted p-value,boosting_pca - momentum_12_1,validation,1.0,0.8288
+results,bootstrap: mean annual net difference,boosting - ridge,test,-0.0041,-0.0054
+results,bootstrap: Holm-adjusted p-value,boosting - ridge,test,1.0,1.0
+results,bootstrap: mean annual net difference,boosting_pca - ridge_pca,test,0.0062,0.0041
+results,bootstrap: Holm-adjusted p-value,boosting_pca - ridge_pca,test,1.0,1.0
+results,bootstrap: mean annual net difference,ridge_pca - ridge,test,0.0011,0.0006
+results,bootstrap: Holm-adjusted p-value,ridge_pca - ridge,test,1.0,1.0
+results,bootstrap: mean annual net difference,boosting_pca - boosting,test,0.0114,0.0101
+results,bootstrap: Holm-adjusted p-value,boosting_pca - boosting,test,1.0,1.0
+results,bootstrap: mean annual net difference,ridge - universe_ew,test,-0.0212,-0.0211
+results,bootstrap: Holm-adjusted p-value,ridge - universe_ew,test,0.5616,0.5324
+results,bootstrap: mean annual net difference,ridge_pca - universe_ew,test,-0.0202,-0.0205
+results,bootstrap: Holm-adjusted p-value,ridge_pca - universe_ew,test,0.712,0.688
+results,bootstrap: mean annual net difference,boosting - universe_ew,test,-0.0253,-0.0265
+results,bootstrap: Holm-adjusted p-value,boosting - universe_ew,test,0.5632,0.5136
+results,bootstrap: mean annual net difference,boosting_pca - universe_ew,test,-0.014,-0.0164
+results,bootstrap: Holm-adjusted p-value,boosting_pca - universe_ew,test,1.0,0.8352
+results,bootstrap: mean annual net difference,ridge - momentum_12_1,test,-0.0203,-0.0202
+results,bootstrap: Holm-adjusted p-value,ridge - momentum_12_1,test,1.0,1.0
+results,bootstrap: mean annual net difference,ridge_pca - momentum_12_1,test,-0.0192,-0.0196
+results,bootstrap: Holm-adjusted p-value,ridge_pca - momentum_12_1,test,1.0,1.0
+results,bootstrap: mean annual net difference,boosting - momentum_12_1,test,-0.0244,-0.0256
+results,bootstrap: Holm-adjusted p-value,boosting - momentum_12_1,test,1.0,1.0
+results,bootstrap: mean annual net difference,boosting_pca - momentum_12_1,test,-0.013,-0.0155
+results,bootstrap: Holm-adjusted p-value,boosting_pca - momentum_12_1,test,1.0,1.0
+settings,setting picked by the validation tuning (test years use the frozen one),ridge,validation,alpha=1000,alpha=1000
+settings,setting picked by the validation tuning (test years use the frozen one),ridge_pca,validation,"pca=0.9, alpha=1000","pca=0.8, alpha=1000"
+settings,setting picked by the validation tuning (test years use the frozen one),boosting,validation,"max_depth=2, max_iter=100, learning_rate=0.03","max_depth=2, max_iter=100, learning_rate=0.03"
+settings,setting picked by the validation tuning (test years use the frozen one),boosting_pca,validation,"pca=0.8, max_depth=3, max_iter=100, learning_rate=0.03","pca=0.8, max_depth=3, max_iter=100, learning_rate=0.05"
+checks,failed checks,step04_fundamental_features,all,none,none
+checks,failed checks,step05_targets_and_panel,all,none,none
+checks,failed checks,step06_leakage_tests,all,none,none
+checks,failed checks,step07_train_models,all,none,Re-run of the validation tuning picks the frozen settings
+checks,failed checks,step08_backtest,all,none,none
+checks,failed checks,step09_evaluate,all,none,none

@@ -25,7 +25,11 @@ Linking to stocks
 
 The features (Compustat amounts in $ millions, market cap in $ millions)
     Firm market cap = sum over all share classes of the firm (permco) at the signal-day close, because
-    Compustat amounts cover the whole firm. "Last four quarters" (TTM) sums four consecutive fiscal
+    Compustat amounts cover the whole firm. Known limit: our daily file holds only S&P 500 share classes, so a
+    firm whose other class is unlisted or outside the index has too small a cap and looks too cheap on the three
+    price ratios. The frozen run keeps this (robustness.share_class.firm_cap = crsp); the sensitivity run
+    (src/robustness_share_class.py) scales the cap by Compustat cshoq x prccq at the quarter end instead.
+    "Last four quarters" (TTM) sums four consecutive fiscal
     quarters (checked by the fiscal dates, so a fiscal-year change cannot double count a quarter).
     book_to_market       ceqq / firm market cap; book equity <= 0 is missing (Fama and French)
     earnings_yield       TTM ibq / firm market cap
@@ -52,6 +56,8 @@ class FundamentalFeatures():
     quarters:   pd.DataFrame    = None      # clean Compustat quarters
     link:       pd.DataFrame    = None      # clean CCM link
     caps:       pd.DataFrame    = None      # date, permno, firm market cap on signal dates
+    capsQ:      pd.DataFrame    = None      # permno, month, firm cap on its last trading day (sensitivity run only)
+    scc:        dict            = None      # config.yaml -> robustness.share_class
     universe:   pd.DataFrame    = None      # date, permno of universe stocks
     calendar:   pd.DataFrame    = None
     perQuarter: pd.DataFrame    = None      # one row per firm-quarter: inputs, usable_date
@@ -61,6 +67,7 @@ class FundamentalFeatures():
     def __init__(self):
         self.cfg = load_config()
         self.cols = self.cfg['features']['fundamental']
+        self.scc = self.cfg['robustness']['share_class']
         TABLES.mkdir(parents=True, exist_ok=True)
 
     def load_inputs(self):
@@ -72,6 +79,10 @@ class FundamentalFeatures():
         self.universe = u.loc[u['in_universe'], ['date', 'permno']]
 
         daily = load(INTERIM, clean_name('crsp_daily', self.cfg))[['permno', 'permco', 'date', 'mktcap_mil']]
+        if self.scc['firm_cap'] == 'compustat_scaled':
+            d = daily.assign(firm_cap_q=daily.groupby(['date', 'permco'])['mktcap_mil'].transform('sum'),
+                             ym=daily['date'].dt.to_period('M'))
+            self.capsQ = d.sort_values('date').groupby(['permno', 'ym']).tail(1)[['permno', 'ym', 'firm_cap_q']]
         daily = daily[daily['date'].isin(self.calendar['signal_date'])]
         daily['firm_cap'] = daily.groupby(['date', 'permco'])['mktcap_mil'].transform('sum')
         self.caps = daily[['date', 'permno', 'firm_cap']]
@@ -115,6 +126,7 @@ class FundamentalFeatures():
         out['asset_growth'] = q['atq'] / at4.where(at4 > 0) - 1
         sh4 = lag('adj_shares', 4)
         out['net_share_issuance'] = np.log(q['adj_shares'].where(q['adj_shares'] > 0) / sh4.where(sh4 > 0))
+        out['comp_cap'] = q['cshoq'] * q['prccq']      # all share classes at the quarter end (sensitivity run only)
 
         # a row is usable only when every quarter it reads (up to 4 back) is public
         avail = pd.concat([g['available_date'].shift(k) for k in range(5)], axis=1)
@@ -183,10 +195,27 @@ class FundamentalFeatures():
         out = rows.merge(got, on=['date', 'gvkey'], how='left')
         out = out.merge(self.caps, on=['date', 'permno'], how='left')
         cap = out['firm_cap']
+        if self.scc['firm_cap'] == 'compustat_scaled':
+            cap = cap * self.share_class_factor(out)
         out['book_to_market'] = out['ceqq'] / cap
         out['earnings_yield'] = out['ib_ttm'] / cap
         out['sales_to_price'] = out['sale_ttm'] / cap
         return out[['date', 'permno', 'gvkey', 'datadate', 'usable_date'] + self.cols]
+
+    def share_class_factor(self, out):
+        '''
+        Sensitivity run only. Compustat shares x price at the quarter end covers every share class of the firm;
+        our CRSP firm cap at the same month end covers only the S&P 500 classes. A ratio clearly above 1 means
+        a class is missing, and the signal-day cap is scaled by it. The quarter is public on the signal date, so
+        nothing is used before it was known.
+        Input: out (DataFrame) - rows with permno, datadate, comp_cap
+        Output: ndarray - the factor for each row (1 where there is no clear gap)
+        '''
+        m = out[['permno']].assign(ym=out['datadate'].dt.to_period('M'))
+        m = m.merge(self.capsQ, on=['permno', 'ym'], how='left')
+        r = pd.Series(out['comp_cap'].to_numpy() / m['firm_cap_q'].to_numpy())
+        ok = (r > self.scc['ratio_min']) & (r < self.scc['ratio_max'])
+        return r.where(ok, 1.0).to_numpy()
 
     def build(self):
         '''Output: build/interim/features_fund.parquet for every signal date in the calendar.'''

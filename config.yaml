@@ -169,3 +169,13 @@ evaluation:
   bootstrap:
     block_months: 6
     n_draws: 5000
+
+robustness:
+  share_class:                 # sensitivity run only (src/robustness_share_class.py), added after the freeze
+    firm_cap: crsp             # crsp = the frozen run: sum of the CRSP caps of the firm's share classes in our daily
+                               # file (S&P 500 classes only). compustat_scaled = the sensitivity run: that cap times
+                               # Compustat cshoq x prccq / our CRSP firm cap at the quarter end, when the ratio is
+                               # between ratio_min and ratio_max (a share class missing from our file)
+    ratio_min: 1.10
+    ratio_max: 10
+    workdir: build/robustness_share_class   # the sensitivity run's own copy of the code and build files

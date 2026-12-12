@@ -72,6 +72,7 @@ Tested on macOS with Python 3.12. The whole run takes about 2 minutes and needs 
 | `config.yaml` | Every setting: dates, universe rules, features, model grids, portfolio rules, costs. No step hard-codes a setting. |
 | `run_all.py` | Runs steps 01 to 09 in order and stops at the first failed check. |
 | `src/stepNN_*.py` | The nine steps, one class each. Each file's top docstring gives its inputs, outputs and checks. |
+| `src/robustness_share_class.py` | The share-class sensitivity run (see below). Not part of `run_all.py`. |
 | `src/lib/` | Shared helpers: `splits`, `standardize`, `models`, `metrics`, `portfolio`, `plots`. |
 | `src/common.py`, `src/utils/logger.py` | Paths, config loader, parquet helpers, and the course logger. |
 | `data_final/` | Raw WRDS tables as parquet, uncleaned and read-only. Not in git. |
@@ -96,7 +97,17 @@ Tested on macOS with Python 3.12. The whole run takes about 2 minutes and needs 
 | 06 | `step06_leakage_tests` | Leakage tests 1 to 4. Test 5 (random scores) runs in step 08. |
 | 07 | `step07_train_models` | Tunes on validation, refits each January, writes the scores. |
 | 08 | `step08_backtest` | Sleeves, netted trades, costs, benchmarks, hand-checked rebalance. |
-| 09 | `step09_evaluate` | Performance, cost sensitivity, rank correlation, deciles, bootstrap, score exposures, figures. |
+| 09 | `step09_evaluate` | Performance, cost sensitivity, rank correlation, deciles, bootstrap, score exposures, return dispersion, figures. |
+
+## Sensitivity run: share classes missing from firm market value
+
+Our daily file holds only S&P 500 share classes, so a firm whose other class is unlisted or outside the index gets too small a market value in step 04. The frozen run keeps this. A separate script measures what it cost:
+```
+.venv/bin/python -m src.robustness_share_class    # after run_all.py, about 10 minutes
+```
+- It copies the code and build files into `build/robustness_share_class/` (not in git).
+- In that copy it scales the firm market value by Compustat shares × price at the latest public quarter end, then reruns steps 04 to 09 with the frozen settings.
+- It writes one table, `outputs/tables/robustness_share_class.csv`, with both runs side by side. No other output changes.
 
 ## Presentation animations (optional, separate environment)
 
