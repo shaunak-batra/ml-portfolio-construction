@@ -96,7 +96,7 @@ Tested on macOS with Python 3.12. The whole run takes about 2 minutes and needs 
 | 06 | `step06_leakage_tests` | Leakage tests 1 to 4. Test 5 (random scores) runs in step 08. |
 | 07 | `step07_train_models` | Tunes on validation, refits each January, writes the scores. |
 | 08 | `step08_backtest` | Sleeves, netted trades, costs, benchmarks, hand-checked rebalance. |
-| 09 | `step09_evaluate` | Performance, cost sensitivity, rank correlation, deciles, bootstrap, figures. |
+| 09 | `step09_evaluate` | Performance, cost sensitivity, rank correlation, deciles, bootstrap, score exposures, figures. |
 
 ## Presentation animations (optional, separate environment)
 

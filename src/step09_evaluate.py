@@ -17,7 +17,12 @@ Outputs:  outputs/tables/performance.csv          per strategy and block: annual
           outputs/tables/decile_spread.csv        per model: top minus bottom decile, with Newey-West t
           outputs/tables/feature_rank_corr.csv    per feature and block: mean monthly rank correlation of the
                                                   feature itself with the realised return (which signals worked when)
-          outputs/tables/bootstrap_tests.csv      paired block bootstrap of monthly net return differences
+          outputs/tables/score_feature_exposure.csv  per model, block and feature: mean monthly rank correlation of
+                                                  the model's scores with the feature (what each model bet on)
+          outputs/tables/score_exposure_summary.csv  per model and block: how closely the exposures follow the
+                                                  training-period and the same-block feature rank correlations
+          outputs/tables/ridge_coefficients.csv   ridge (no PCA) coefficient of each feature at every refit
+          outputs/tables/bootstrap_tests.csv     paired block bootstrap of monthly net return differences
           outputs/tables/reality_check.csv        White's Reality Check: does the best model beat the benchmark once
                                                   the choice of the best among several is accounted for?
           outputs/tables/step09_checks.csv        every check, its value, its limit, pass or fail
@@ -26,7 +31,9 @@ Outputs:  outputs/tables/performance.csv          per strategy and block: annual
 Done when: every check passes; G5: a clean rebuild reproduces every number in the report.
 
 Rules
-- Nothing here fits or tunes anything. It only measures the frozen runs of step 07 and step 08.
+- Nothing here tunes anything. It only measures the frozen runs of step 07 and step 08. The one fit is the
+  frozen ridge refitted on the same rows to read out its coefficients; a check requires these refits to
+  reproduce the stored step 07 scores exactly.
 - Net returns use the base cost (portfolio.cost_bps). Other cost levels come from the same runs: net = gross -
   cost x turnover, so they need no new backtest.
 - Sharpe is on the net return minus the Fama-French risk-free rate of the same month. The information ratio
@@ -40,10 +47,13 @@ Rules
 """
 import numpy as np
 import pandas as pd
+import yaml
 
 from src.common import FIGURES, INTERIM, PRED, PROCESSED, TABLES, clean_name, load, load_config
 from src.lib.metrics import Metrics
+from src.lib.models import Models
 from src.lib.plots import Plots
+from src.lib.splits import Splits
 from src.utils.logger import Logger, Color
 
 MODELS = ['ridge', 'ridge_pca', 'boosting', 'boosting_pca']
@@ -64,6 +74,8 @@ class Evaluator():
     rank:       pd.DataFrame    = None      # monthly rank correlations
     deciles:    pd.DataFrame    = None
     feat_ic:    pd.DataFrame    = None      # per feature and block: mean monthly rank correlation with y_demeaned
+    exposure:   pd.DataFrame    = None      # per model, block and feature: mean monthly rank correlation of score and feature
+    ridgeDiff:  float           = None      # largest gap between the refitted ridge and the stored step 07 scores
     checks:     list            = None
 
     def __init__(self):
@@ -246,6 +258,69 @@ class Evaluator():
         self.log.info(Color.apply('feature rank correlation with the realised return, by block:\n' +
                                   wide[['train', 'validation', 'test']].round(4).to_string(), Color.BLUE))
 
+    def score_exposure(self):
+        '''
+        What each model bet on: the mean monthly rank correlation of its scores with each scaled feature, in
+        validation and test. It also covers boosting, which has no coefficients. The summary compares each model's
+        exposures with the feature rank correlations of the training years (what the model could learn) and of
+        the same block (what paid). Nothing is fitted; run after feature_rank_corr.
+        Output: score_feature_exposure.csv and score_exposure_summary.csv
+        '''
+        feats = self.cfg['features']['price'] + self.cfg['features']['fundamental']
+        panel = load(PROCESSED, 'panel.parquet')[['date', 'permno'] + feats]
+        d = self.scores.merge(panel, on=['date', 'permno'], how='left')
+        lags = self.ecfg['newey_west_lags']
+        rows = []
+        for (m, block), g in d.groupby(['model', 'block']):
+            for f in feats:
+                rc = Metrics.rank_correlation_by_date(g[['date', 'score', f]], 'score', f)
+                rows.append({'model': m, 'block': block, 'feature': f, 'months': len(rc), 'exposure': rc.mean(),
+                             'nw_t': Metrics.newey_west_tstat(rc, lags=lags)})
+        self.exposure = pd.DataFrame(rows)
+        self.exposure.round(4).to_csv(TABLES / 'score_feature_exposure.csv', index=False)
+
+        ic = self.feat_ic.pivot(index='feature', columns='block', values='mean_rank_corr')
+        rows = []
+        for (m, block), g in self.exposure.groupby(['model', 'block']):
+            train_ic, block_ic = g['feature'].map(ic['train']), g['feature'].map(ic[block])
+            rows.append({'model': m, 'block': block,
+                         'corr_with_train_feature_ic': g['exposure'].corr(train_ic, method='spearman'),
+                         'corr_with_block_feature_ic': g['exposure'].corr(block_ic, method='spearman'),
+                         'sum_exposure_x_block_feature_ic': (g['exposure'] * block_ic).sum()})
+        summ = pd.DataFrame(rows)
+        summ.round(4).to_csv(TABLES / 'score_exposure_summary.csv', index=False)
+        wide = self.exposure[self.exposure['block'] == 'test'].pivot(index='feature', columns='model', values='exposure')
+        self.log.info(Color.apply('score exposure to each feature, test years:\n' + wide.loc[feats, MODELS].round(3).to_string() +
+                                  '\n' + summ.round(3).to_string(index=False), Color.BLUE))
+
+    def ridge_coefficients(self):
+        '''
+        The ridge (no PCA) coefficient of each feature at every refit: the frozen setting refitted on the same
+        training rows as step 07. The refits must reproduce the stored scores exactly (checked), so these are
+        the coefficients behind the reported results.
+        Output: ridge_coefficients.csv (features x fit dates)
+        '''
+        feats = self.cfg['features']['price'] + self.cfg['features']['fundamental']
+        panel = load(PROCESSED, 'panel.parquet')
+        dums = [c for c in panel.columns if c.startswith('ind_')]
+        with open(TABLES / 'frozen_settings.yaml') as f:
+            params = yaml.safe_load(f)['models']['ridge']['params']
+        fits = pd.read_csv(TABLES / 'model_fits.csv', parse_dates=['fit_date'])
+        stored = pd.read_parquet(PRED / 'scores_ridge.parquet')
+        coefs, self.ridgeDiff = {}, 0.0
+        for fit_date in fits.loc[fits['model'] == 'ridge', 'fit_date']:
+            train = Splits.train_mask(panel, fit_date)
+            model = Models.make_model('ridge', feats, dums, params=params).fit(panel.loc[train, feats + dums],
+                                                                               panel.loc[train, 'y_fit'])
+            names = [n.split('__')[-1] for n in model.named_steps['pre'].get_feature_names_out()]
+            coefs[fit_date.date()] = pd.Series(model.named_steps['est'].coef_, index=names)[feats]
+            s = stored[stored['fit_date'] == fit_date].merge(panel, on=['date', 'permno'])
+            self.ridgeDiff = max(self.ridgeDiff, float(np.abs(model.predict(s[feats + dums]) - s['score']).max()))
+        out = pd.DataFrame(coefs)
+        out.round(6).to_csv(TABLES / 'ridge_coefficients.csv', index_label='feature')
+        self.log.info(Color.apply(f'ridge coefficients x 1000 at each refit (refits match the stored scores to '
+                                  f'{self.ridgeDiff:.1e}):\n' + (out * 1000).round(1).to_string(), Color.BLUE))
+
     # ------------------------------------------------------------------ significance
 
     def bootstrap(self):
@@ -372,6 +447,11 @@ class Evaluator():
         n_feat = len(self.cfg['features']['price']) + len(self.cfg['features']['fundamental'])
         self.add('Feature rank correlation: every feature in every block (train, validation, test)',
                  len(self.feat_ic.dropna()), 3 * n_feat, len(self.feat_ic.dropna()) == 3 * n_feat)
+        n_exp = len(self.exposure.dropna())
+        self.add('Score exposure: every model, feature and block (validation, test)', n_exp, 2 * len(MODELS) * n_feat,
+                 n_exp == 2 * len(MODELS) * n_feat)
+        self.add('Ridge refits reproduce the stored step 07 scores (max abs diff)', f'{self.ridgeDiff:.1e}', '< 1e-9',
+                 self.ridgeDiff < 1e-9)
         self.add('Bootstrap comparisons (2 blocks)', len(boot), 2 * len(self.pairs), len(boot) == 2 * len(self.pairs))
         ok = reality['p_value'].between(0, 1).all() and len(reality) == 4
         self.add("Reality Check rows (2 blocks x 2 benchmarks), p-values in [0, 1]", len(reality), 4, ok)
@@ -414,13 +494,17 @@ if __name__ == '__main__':
     '''
     3. Prediction quality: monthly rank correlation of score and realised return (Newey-West t), R squared,
        and the decile sort. Each feature alone as a score, per block, shows which relations the models learned
-       in the training years still held later. Then the paired block bootstrap of the differences in net return, and White's
+       in the training years still held later. The rank correlation of each model's scores with each feature
+       shows what the models bet on, and the ridge coefficients at every refit show how those bets moved over
+       time. Then the paired block bootstrap of the differences in net return, and White's
        Reality Check, which asks whether the best model beats the benchmark once the choice of the best is
        accounted for.
     '''
     rank = ev.rank_correlation()
     ev.decile_returns()
     ev.feature_rank_corr()
+    ev.score_exposure()
+    ev.ridge_coefficients()
     boot = ev.bootstrap()
     reality = ev.reality_check()
 

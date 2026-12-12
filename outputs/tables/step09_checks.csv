@@ -6,6 +6,8 @@ Cost table at the base cost equals the main result,0.0e+00,< 1e-12,True
 Risk-free rate found for every test month,0,0,True
 Bootstrap of a strategy against itself gives zero,"0.0e+00, CI 0.0e+00 to 0.0e+00",0,True
 "Feature rank correlation: every feature in every block (train, validation, test)",57,57,True
+"Score exposure: every model, feature and block (validation, test)",152,152,True
+Ridge refits reproduce the stored step 07 scores (max abs diff),0.0e+00,< 1e-9,True
 Bootstrap comparisons (2 blocks),24,24,True
 "Reality Check rows (2 blocks x 2 benchmarks), p-values in [0, 1]",4,4,True
 Every report figure exists,all 9,none missing,True

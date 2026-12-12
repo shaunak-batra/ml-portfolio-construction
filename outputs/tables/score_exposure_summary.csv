@@ -1,0 +1,9 @@
+model,block,corr_with_train_feature_ic,corr_with_block_feature_ic,sum_exposure_x_block_feature_ic
+boosting,test,0.8263,-0.1298,-0.016
+boosting,validation,0.4456,-0.3912,-0.0361
+boosting_pca,test,0.8351,-0.1667,-0.0129
+boosting_pca,validation,0.514,-0.3123,-0.0258
+ridge,test,0.8193,0.0509,0.0027
+ridge,validation,0.5947,-0.2807,-0.0336
+ridge_pca,test,0.8035,0.0439,-0.0036
+ridge_pca,validation,0.5825,-0.3246,-0.0336
