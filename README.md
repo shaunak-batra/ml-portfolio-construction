@@ -112,3 +112,7 @@ Our daily file holds only S&P 500 share classes, so a firm whose other class is 
 2. **No look-ahead.** A feature uses only data known on the signal day.
 3. **Settings live in `config.yaml`.** Every number in the report traces to a file in `outputs/`.
 4. **Never commit WRDS data or stock-level rows.** `.gitignore` keeps out `data_final/`, `build/`, `outputs/predictions/` and `outputs/tables/hand_check_rebalance.csv`.
+
+## Use of AI tools
+
+We designed the study, made every modelling and evaluation decision, and directed, reviewed and ran all of the code; every number in the report comes from the scripts in this repository and traces to a file in `outputs/`. We used ChatGPT and Claude (Anthropic) as assistants to draft planning documents, to help structure the report and slides, and to help write and check code.
