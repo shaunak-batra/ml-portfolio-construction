@@ -1,6 +1,6 @@
 # How we run this project: the rules we agreed and why
 
-FRE-GY 7773 (Prof. Andrey Itkin), course project "Machine Learning for Portfolio Construction and Trading", 40% of the grade. Two members: Shaunak Batra and his teammate.
+FRE-GY 7773 (Prof. Andrey Itkin), course project "Machine Learning for Portfolio Construction and Trading", 40% of the grade. Two members: Shaunak Batra and Denis Adzhima. The report and slides (submitted with the code) state each member's contributions.
 
 We wrote these rules down early because a backtest can be wrong in ways that look right. Most of them exist to stop one of three things: the future leaking into a feature, the test years being used to choose anything, or a number in the report that no file can reproduce.
 
@@ -15,7 +15,6 @@ We chose this framing because the project description says the linear baseline "
 3. `docs/02_final_proposal.md`: the design in full (features, target, split, models, portfolio, costs, tests).
 4. `docs/03_history_and_decisions.md`: why each choice was made, in the order we made them.
 5. `docs/04_data_audit.md`: every raw table and every cleaning rule.
-6. `update.md`: where the project stands and what is left.
 
 When a document and an older plan disagree, `docs/` wins. Any change to the design is logged in `docs/03_history_and_decisions.md` with the reason.
 
@@ -41,10 +40,10 @@ These settings were fixed before the test years were looked at (git tag `freeze`
 - `src/step01 ... step09`: the pipeline, one class per file, run in order. Each file's top docstring gives the run command, inputs, outputs, when it counts as done, and the checks.
 - `src/lib/`: shared helpers, one class of static methods per file: `Splits`, `Standardize`, `Models`, `Metrics`, `Portfolio`, `Plots`.
 - `build/`: generated parquet (clean tables, features, the model panel). Safe to delete and rebuild.
-- `outputs/`: `predictions/` (not on GitHub, stock-level), `tables/`, `figures/`, `animations/`. Every number in the report traces to a file here.
-- `presentation/scenes.py`: the manimgl animations for the talk, in their own environment `.venv-anim`. They only read `outputs/tables/`.
+- `outputs/`: `predictions/` (not on GitHub, stock-level), `tables/`, `figures/`. Every number in the report traces to a file here.
 - `notebooks/`: for looking only. They never create numbers the scripts do not.
 - `run_all.py`: runs all steps; `--from N --to M` runs some.
+- `src/robustness_share_class.py`: the share-class sensitivity run, in its own copy under `build/`; not part of `run_all.py`.
 
 ## Rules for writing code
 1. Every command runs in the project's `.venv` (see Environment).
@@ -68,20 +67,6 @@ Details are in `docs/04_data_audit.md`; the rules that shaped the code:
 - Nasdaq volume is double counted before 2004; we divide by the Gao and Ritter (2010) factors in step 01.
 - Our equal-weighted member return matches the CRSP equal-weighted S&P 500 index (correlation 0.999996), and our value-weighted return with lagged market cap matches the CRSP value-weighted index (10.4% a year each). Rebuilding CRSP's own indexes from our membership and our returns only works if both are right.
 - Known limit: Compustat holds the latest restated numbers, not the first-reported ones. The timing is point in time; the values are not. The report says so.
-
-## Status
-- [x] Plan, structure, data pull and audit (Dec 2)
-- [x] Environment, course-style logger, step files in class layout (Dec 5)
-- [x] Steps 01 to 06: cleaning, universe, features, target and panel, leakage tests (Dec 5 to 10)
-- [x] Step 07 tuning on validation, step 08 portfolio engine and benchmarks (Dec 10)
-- [x] Settings frozen (tag `freeze`; the validation-only copy is tag `pre-freeze`), test years run once (Dec 10)
-- [x] Step 09 evaluation, White's Reality Check, clean rebuild byte-identical (Dec 10)
-- [x] Presentation animations, every number read from `outputs/tables` (Dec 10)
-- [x] Report (10 pages plus references, each member's contributions) and 15-minute slides, in `report/` (Dec 10)
-- [ ] Submit
-
-## Planned split of work (Nov 30 plan)
-Planned: Shaunak on price data and cleaning rules, universe, price features, target and split, ridge and PCA; the teammate on the WRDS pulls, fundamentals, boosting, the portfolio engine and metrics. The teammate pulled the WRDS data (Dec 2). The report's contributions section states what each of us actually did, not this plan.
 
 ## Environment
 All work runs in the project's own virtual environment so nothing touches the system Python.

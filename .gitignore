@@ -20,3 +20,11 @@ log/
 
 # stock-level rows derived from CRSP (WRDS licence): kept local, rebuilt by step 08
 outputs/tables/hand_check_rebalance.csv
+
+# kept on our own computers, not part of the submitted code: earlier report drafts, talk animations,
+# working status notes and editor settings
+report/
+presentation/
+outputs/animations/
+update.md
+.vscode/

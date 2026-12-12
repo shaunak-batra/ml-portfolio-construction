@@ -359,3 +359,7 @@ Security sweep of every tracked file: no credentials, paths or emails; YAML read
 ## Dec 12: return dispersion in each block
 
 - The report explains part of the weak validation results by how close together the members' returns were in 2012 to 2015. Step 09 now measures it (`return_dispersion.csv`, `return_dispersion_summary.csv`). On each signal date it takes the cross-sectional standard deviation of the realised 3-month demeaned return and its percentile rank among all 297 signal dates. The validation block averages the 28th percentile (train 58th, test 50th). Every 2013 month lies between the 3rd and 37th percentile. This measures the realised returns after the fact and fits nothing. Step 09 now has 13 checks, and every other output file is byte-identical.
+
+## Dec 12: the submitted repository
+
+- The final report and slides are the LaTeX versions (`ML_Portfolio_Report.pdf`, `ML_Portfolio_Slides.pdf`), submitted next to the code. The earlier Word report and PowerPoint drafts, the manimgl animations for the first talk, the working status notes (`update.md`) and the editor settings left the repository; they are kept on our own computers. Nothing the pipeline reads or writes changed, and every table and figure in `outputs/` is the same as before.

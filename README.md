@@ -27,7 +27,7 @@
   - boosting vs ridge;
   - PCA vs no PCA;
   - any model vs the benchmark.
-- **Where to find more:** the full tables are in `outputs/tables/`, the figures in `outputs/figures/`, and the presentation videos in `outputs/animations/`.
+- **Where to find more:** the full tables are in `outputs/tables/`, and the figures in `outputs/figures/`.
 
 ## Set up and rebuild every number
 
@@ -43,7 +43,7 @@ Tested on macOS with Python 3.12. The whole run takes about 2 minutes and needs 
    python3.12 -m venv .venv
    .venv/bin/pip install -r requirements.txt
    ```
-   On Windows, use `.venv\Scripts\python` wherever this README says `.venv/bin/python`. In VS Code, the workspace setting already selects `.venv` for the terminal and the notebooks.
+   On Windows, use `.venv\Scripts\python` wherever this README says `.venv/bin/python`.
 3. **Add the data.** It is not on GitHub, because of the WRDS licence.
    - Unzip `data_final.zip` (shared on Google Drive) so that the folder `data_final/` sits directly in the project root, next to `config.yaml`:
      ```
@@ -79,10 +79,8 @@ Tested on macOS with Python 3.12. The whole run takes about 2 minutes and needs 
 | `build/` | Cleaned tables, features and the model panel. Not in git; rebuilt by steps 01 to 05. |
 | `outputs/predictions/` | Model scores per stock and date. Not in git (stock-level); rebuilt by step 07. |
 | `outputs/tables/`, `outputs/figures/` | Every number and chart for the report. `frozen_settings.yaml` holds the frozen model settings. |
-| `outputs/animations/`, `presentation/` | Videos for the talk and the manimgl scenes that render them. See below. |
 | `notebooks/` | For looking only. They never produce numbers the scripts do not. |
 | `docs/` | Assignment brief, design, decision log, data audit and the plan PDF. |
-| `update.md` | Status, every number so far, and what is left. |
 | `docs/00_project_rules.md` | The rules we agreed and why: frozen design, code style, data rules. |
 
 ## The nine steps
@@ -108,15 +106,6 @@ Our daily file holds only S&P 500 share classes, so a firm whose other class is 
 - It copies the code and build files into `build/robustness_share_class/` (not in git).
 - In that copy it scales the firm market value by Compustat shares × price at the latest public quarter end, then reruns steps 04 to 09 with the frozen settings.
 - It writes one table, `outputs/tables/robustness_share_class.csv`, with both runs side by side. No other output changes.
-
-## Presentation animations (optional, separate environment)
-
-The videos in `outputs/animations/` were made with [manimgl](https://github.com/3b1b/manim) and read their numbers only from `outputs/tables/`. They use their own environment, so the pipeline's `requirements.txt` stays small:
-```
-python3.12 -m venv .venv-anim
-.venv-anim/bin/pip install -r presentation/requirements-anim.txt
-```
-The render command is in the docstring of `presentation/scenes.py`.
 
 ## Rules
 1. **The test years run once.** That was done with the frozen settings (tag `freeze`). Nothing about features, settings or dates changes after it.
