@@ -27,7 +27,7 @@
   - boosting vs ridge;
   - PCA vs no PCA;
   - any model vs the benchmark.
-- **Where to find more:** the full tables are in `outputs/tables/`, and the figures in `outputs/figures/`.
+- **Where to find more:** the full tables are in `outputs/tables/` and the figures in `outputs/figures/`; `outputs/README.md` explains every file and where it appears in the report.
 
 ## Set up and rebuild every number
 
@@ -78,7 +78,7 @@ Tested on macOS with Python 3.12. The whole run takes about 2 minutes and needs 
 | `data_final/` | Raw WRDS tables as parquet, uncleaned and read-only. Not in git. |
 | `build/` | Cleaned tables, features and the model panel. Not in git; rebuilt by steps 01 to 05. |
 | `outputs/predictions/` | Model scores per stock and date. Not in git (stock-level); rebuilt by step 07. |
-| `outputs/tables/`, `outputs/figures/` | Every number and chart for the report. `frozen_settings.yaml` holds the frozen model settings. |
+| `outputs/tables/`, `outputs/figures/` | Every number and chart for the report. `frozen_settings.yaml` holds the frozen model settings; `outputs/README.md` is the guide to every file. |
 | `notebooks/` | For looking only. They never produce numbers the scripts do not. |
 | `docs/` | Assignment brief, design, decision log, data audit and the plan PDF. |
 | `docs/00_project_rules.md` | The rules we agreed and why: frozen design, code style, data rules. |
