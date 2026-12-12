@@ -363,3 +363,4 @@ Security sweep of every tracked file: no credentials, paths or emails; YAML read
 ## Dec 12: the submitted repository
 
 - The final report and slides are the LaTeX versions (`ML_Portfolio_Report.pdf`, `ML_Portfolio_Slides.pdf`), submitted next to the code. The earlier Word report and PowerPoint drafts, the manimgl animations for the first talk, the working status notes (`update.md`) and the editor settings left the repository; they are kept on our own computers. Nothing the pipeline reads or writes changed, and every table and figure in `outputs/` is the same as before.
+- Removed what nothing used: the two notebooks (empty placeholders from the Dec 5 setup), the helpers `Splits.check_gaps` and `Splits.label_end` (never called; step 02 checks the block gaps and steps 06 and 07 use the exact `window_end`), and an unused import. A full rebuild afterwards reproduced every table, figure and score byte-identical.

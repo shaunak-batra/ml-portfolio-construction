@@ -79,7 +79,6 @@ Tested on macOS with Python 3.12. The whole run takes about 2 minutes and needs 
 | `build/` | Cleaned tables, features and the model panel. Not in git; rebuilt by steps 01 to 05. |
 | `outputs/predictions/` | Model scores per stock and date. Not in git (stock-level); rebuilt by step 07. |
 | `outputs/tables/`, `outputs/figures/` | Every number and chart for the report. `frozen_settings.yaml` holds the frozen model settings; `outputs/README.md` is the guide to every file. |
-| `notebooks/` | For looking only. They never produce numbers the scripts do not. |
 | `docs/` | Assignment brief, design, decision log, data audit and the plan PDF. |
 | `docs/00_project_rules.md` | The rules we agreed and why: frozen design, code style, data rules. |
 

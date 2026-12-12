@@ -1,5 +1,4 @@
 """Cross-sectional scaling: rank each feature per date, rescale to -0.5..+0.5, missing = 0."""
-import pandas as pd
 
 
 class Standardize():

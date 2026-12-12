@@ -21,22 +21,6 @@ class Splits():
         return {k: (dates >= a) & (dates <= b) for k, (a, b) in w.items()}
 
     @staticmethod
-    def check_gaps(cfg):
-        '''Each block must end at least gap_months before the next one starts.'''
-        w = Splits.windows(cfg)
-        gap = pd.DateOffset(months=cfg['dates']['gap_months'])
-        assert w['train'][1] + gap <= w['validation'][0], 'train/validation gap too small'
-        assert w['validation'][1] + gap <= w['test'][0], 'validation/test gap too small'
-        return True
-
-    @staticmethod
-    def label_end(signal_date, cfg):
-        '''Approximate end of the 3-month target window (calendar months).
-        The exact end is the window_end column of build/interim/calendar.parquet and of the panel:
-        step 06 and step 07 use that one.'''
-        return pd.Timestamp(signal_date) + pd.DateOffset(months=cfg['target']['horizon_months'])
-
-    @staticmethod
     def refit_plan(calendar, cfg):
         '''
         Which model scores which signal date. Every validation and test signal date is scored by the model

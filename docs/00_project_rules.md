@@ -41,7 +41,6 @@ These settings were fixed before the test years were looked at (git tag `freeze`
 - `src/lib/`: shared helpers, one class of static methods per file: `Splits`, `Standardize`, `Models`, `Metrics`, `Portfolio`, `Plots`.
 - `build/`: generated parquet (clean tables, features, the model panel). Safe to delete and rebuild.
 - `outputs/`: `predictions/` (not on GitHub, stock-level), `tables/`, `figures/`. Every number in the report traces to a file here.
-- `notebooks/`: for looking only. They never create numbers the scripts do not.
 - `run_all.py`: runs all steps; `--from N --to M` runs some.
 - `src/robustness_share_class.py`: the share-class sensitivity run, in its own copy under `build/`; not part of `run_all.py`.
 
